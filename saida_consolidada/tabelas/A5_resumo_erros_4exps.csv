@@ -1,0 +1,5 @@
+experimento,run_id,total_erros,entre_culturas,mesma_cultura_ds,mesma_cultura_dd
+Exp. 1,exp1_resnet18_s43,83,37,5,41
+Exp. 2,exp2_sem_troca_inception_v3_s42,113,19,8,86
+Exp. 3,exp3_folhanet_s42,243,131,9,103
+Exp. 4,exp4_folhanet_s44,227,96,12,119

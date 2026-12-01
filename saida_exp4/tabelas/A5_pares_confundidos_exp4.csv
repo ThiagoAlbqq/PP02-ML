@@ -1,0 +1,93 @@
+Real,Predito,Erros,Tipo de Erro
+Milho: Cercospora leaf spot Gray ,Milho: Northern Leaf Blight,14,mesma cultura: doença × doença
+Batata: Late blight,Tomate: Late blight,14,entre culturas
+Milho: Northern Leaf Blight,Milho: Cercospora leaf spot Gray ,10,mesma cultura: doença × doença
+Tomate: Early blight,Tomate: Late blight,9,mesma cultura: doença × doença
+Tomate: Late blight,Tomate: Early blight,8,mesma cultura: doença × doença
+Morango: sadia,Mirtilo: sadia,8,entre culturas
+Tomate: Target Spot,Tomate: Septoria leaf spot,8,mesma cultura: doença × doença
+Tomate: Early blight,Tomate: Tomato Yellow Leaf Curl Vi,6,mesma cultura: doença × doença
+Tomate: Target Spot,Tomate: Spider mites Two-spotted s,5,mesma cultura: doença × doença
+Tomate: Late blight,Batata: Late blight,5,entre culturas
+Tomate: Early blight,Tomate: Target Spot,5,mesma cultura: doença × doença
+Maçã: Apple scab,Maçã: Black rot,4,mesma cultura: doença × doença
+Pimentão: Bacterial spot,Pimentão: sadia,4,mesma cultura: doença × sadia
+Tomate: Spider mites Two-spotted s,Tomate: Tomato mosaic virus,3,mesma cultura: doença × doença
+Uva: Esca (Black Measles),Uva: Black rot,3,mesma cultura: doença × doença
+Batata: sadia,Pimentão: sadia,3,entre culturas
+Tomate: Late blight,Tomate: Leaf Mold,3,mesma cultura: doença × doença
+Tomate: Early blight,Tomate: Septoria leaf spot,3,mesma cultura: doença × doença
+Tomate: Early blight,Tomate: Bacterial spot,3,mesma cultura: doença × doença
+Maçã: Cedar apple rust,Milho: Northern Leaf Blight,3,entre culturas
+Batata: Late blight,Tomate: Septoria leaf spot,2,entre culturas
+Maçã: sadia,Soja: sadia,2,entre culturas
+Pêssego: sadia,Pêssego: Bacterial spot,2,mesma cultura: doença × sadia
+Uva: Black rot,Uva: Esca (Black Measles),2,mesma cultura: doença × doença
+Milho: Northern Leaf Blight,Tomate: Late blight,2,entre culturas
+Maçã: Black rot,Maçã: Apple scab,2,mesma cultura: doença × doença
+Maçã: sadia,Maçã: Apple scab,2,mesma cultura: doença × sadia
+Tomate: Leaf Mold,Tomate: Late blight,2,mesma cultura: doença × doença
+Framboesa: sadia,Uva: sadia,2,entre culturas
+Tomate: Leaf Mold,Tomate: Tomato Yellow Leaf Curl Vi,2,mesma cultura: doença × doença
+Tomate: Spider mites Two-spotted s,Tomate: Tomato Yellow Leaf Curl Vi,2,mesma cultura: doença × doença
+Tomate: Septoria leaf spot,Tomate: Leaf Mold,2,mesma cultura: doença × doença
+Tomate: Tomato Yellow Leaf Curl Vi,Tomate: Bacterial spot,2,mesma cultura: doença × doença
+Tomate: Target Spot,Tomate: Late blight,2,mesma cultura: doença × doença
+Tomate: Target Spot,Maçã: Black rot,2,entre culturas
+Batata: Early blight,Tomate: Septoria leaf spot,2,entre culturas
+Batata: sadia,Tomate: Spider mites Two-spotted s,2,entre culturas
+Batata: sadia,Soja: sadia,2,entre culturas
+Tomate: Bacterial spot,Tomate: Target Spot,2,mesma cultura: doença × doença
+Soja: sadia,Maçã: sadia,2,entre culturas
+Laranja: Haunglongbing (Citrus gree,Tomate: Tomato Yellow Leaf Curl Vi,1,entre culturas
+Maçã: sadia,Uva: sadia,1,entre culturas
+Maçã: sadia,Pêssego: sadia,1,entre culturas
+Mirtilo: sadia,Tomate: Late blight,1,entre culturas
+Maçã: Apple scab,Tomate: Leaf Mold,1,entre culturas
+Uva: sadia,Morango: sadia,1,entre culturas
+Uva: Leaf blight (Isariopsis Le,Pimentão: Bacterial spot,1,entre culturas
+Cereja: Powdery mildew,Maçã: Apple scab,1,entre culturas
+Cereja: Powdery mildew,Tomate: Late blight,1,entre culturas
+Cereja: Powdery mildew,Tomate: Tomato Yellow Leaf Curl Vi,1,entre culturas
+Milho: Cercospora leaf spot Gray ,Milho: Common rust ,1,mesma cultura: doença × doença
+Milho: Common rust ,Milho: Northern Leaf Blight,1,mesma cultura: doença × doença
+Mirtilo: sadia,Tomate: Spider mites Two-spotted s,1,entre culturas
+Cereja: Powdery mildew,Abóbora: Powdery mildew,1,entre culturas
+Maçã: Black rot,Uva: Esca (Black Measles),1,entre culturas
+Maçã: Black rot,Pêssego: Bacterial spot,1,entre culturas
+Maçã: sadia,Mirtilo: sadia,1,entre culturas
+Batata: Early blight,Morango: sadia,1,entre culturas
+Batata: Late blight,Tomate: Early blight,1,entre culturas
+Pimentão: Bacterial spot,Pêssego: Bacterial spot,1,entre culturas
+Tomate: Early blight,Cereja: Powdery mildew,1,entre culturas
+Tomate: Early blight,Pimentão: Bacterial spot,1,entre culturas
+Tomate: Bacterial spot,Pêssego: Bacterial spot,1,entre culturas
+Tomate: Bacterial spot,Tomate: Early blight,1,mesma cultura: doença × doença
+Morango: sadia,Tomate: Septoria leaf spot,1,entre culturas
+Soja: sadia,Pêssego: Bacterial spot,1,entre culturas
+Soja: sadia,Pimentão: sadia,1,entre culturas
+Soja: sadia,Tomate: Late blight,1,entre culturas
+Soja: sadia,Cereja: Powdery mildew,1,entre culturas
+Soja: sadia,Cereja: sadia,1,entre culturas
+Pimentão: sadia,Tomate: Tomato Yellow Leaf Curl Vi,1,entre culturas
+Pimentão: sadia,Pimentão: Bacterial spot,1,mesma cultura: doença × sadia
+Pimentão: Bacterial spot,Laranja: Haunglongbing (Citrus gree,1,entre culturas
+Batata: Late blight,Tomate: Spider mites Two-spotted s,1,entre culturas
+Batata: Late blight,Tomate: Target Spot,1,entre culturas
+Batata: sadia,Mirtilo: sadia,1,entre culturas
+Tomate: Septoria leaf spot,Tomate: Late blight,1,mesma cultura: doença × doença
+Tomate: Septoria leaf spot,Batata: Early blight,1,entre culturas
+Tomate: Leaf Mold,Tomate: Spider mites Two-spotted s,1,mesma cultura: doença × doença
+Tomate: Leaf Mold,Maçã: Apple scab,1,entre culturas
+Tomate: Late blight,Milho: Common rust ,1,entre culturas
+Tomate: Late blight,Uva: sadia,1,entre culturas
+Tomate: Late blight,Soja: sadia,1,entre culturas
+Tomate: Late blight,Tomate: Bacterial spot,1,mesma cultura: doença × doença
+Tomate: Target Spot,Pimentão: Bacterial spot,1,entre culturas
+Tomate: Septoria leaf spot,Tomate: Tomato mosaic virus,1,mesma cultura: doença × doença
+Tomate: Spider mites Two-spotted s,Laranja: Haunglongbing (Citrus gree,1,entre culturas
+Tomate: Spider mites Two-spotted s,Tomate: Target Spot,1,mesma cultura: doença × doença
+Tomate: Tomato Yellow Leaf Curl Vi,Tomate: Spider mites Two-spotted s,1,mesma cultura: doença × doença
+Tomate: sadia,Tomate: Late blight,1,mesma cultura: doença × sadia
+Tomate: sadia,Tomate: Spider mites Two-spotted s,1,mesma cultura: doença × sadia
+Tomate: sadia,Tomate: Target Spot,1,mesma cultura: doença × sadia

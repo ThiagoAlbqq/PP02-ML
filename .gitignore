@@ -1,0 +1,37 @@
+# Ambientes, caches e temporários
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+*.aux
+*.log
+*.out
+
+# Bases de dados, máscaras e pesos (Seção 7.1)
+dados/
+mascaras/
+*.tar
+tiny-imagenet-200.zip
+**/checkpoints/
+checkpoints/
+*.pt
+*.pth
+**/predicoes/
+predicoes/
+*.npz
+*.npy
+
+# Arquivos de backup/temporários locais e duplicados
+saida_exp1_exp3_drive/
+*.zip
+Relatorio_Exp1_Exp2_Exp3.pdf
+ml_2026_2_PP02*.pdf
+PARTE_2.pdf
+GUIA_EXPERIMENTO4.md
+requirements.md
+bench_*.py
+saida_exp2/inventario.csv
+saida_exp1_exp3/particao.csv
+saida_exp2/particao.csv
+saida_exp4/particao.csv
+saida_exp2/tabelas/resultado_exp2_*_vgg16_bn_*.json

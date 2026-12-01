@@ -1,0 +1,43 @@
+{
+  "protocolo": "Bloco local RTX 4050 (FRACAO_TREINO=0.5); checkpoints congelados antes da avalia\u00e7\u00e3o do teste",
+  "primeiro_acesso_utc": "2026-12-01T12:06:51.626757+00:00",
+  "n_val": 8143,
+  "n_teste": 8143,
+  "modelos": {
+    "exp1_resnet18_s42": {
+      "ckpt_sha256": "5ffdaeb6c647cbfd0081f18c3567fb93290c95545af45a738e11f684f20dbf27",
+      "melhor_epoca": 26,
+      "f1_val": 0.989316,
+      "f1_teste": 0.988586,
+      "acc_teste": 0.991035
+    },
+    "exp1_resnet18_s43": {
+      "ckpt_sha256": "913192844ccb6c6cb421d8c7ab449530355e5d2dfe4b897ef11402db3c2bf9a7",
+      "melhor_epoca": 28,
+      "f1_val": 0.98939,
+      "f1_teste": 0.986268,
+      "acc_teste": 0.989807
+    },
+    "exp1_resnet18_s44": {
+      "ckpt_sha256": "699238f288fd9c7e6f7c8127517c2fd88d571a243470d0ec82057b38e632c589",
+      "melhor_epoca": 29,
+      "f1_val": 0.987773,
+      "f1_teste": 0.986785,
+      "acc_teste": 0.990421
+    },
+    "exp1_inception_v3_s42": {
+      "ckpt_sha256": "6b90bc656d7dcd6cf559a56de99dc4663025a332d331f9aeb8a071898a7fee31",
+      "melhor_epoca": 27,
+      "f1_val": 0.979384,
+      "f1_teste": 0.977934,
+      "acc_teste": 0.984404
+    },
+    "exp3_folhanet_s42": {
+      "ckpt_sha256": "40b0b504b813607d591d26bdea65c61a542b9cb1390f3c5708abf44624c275f5",
+      "melhor_epoca": 14,
+      "f1_val": 0.950001,
+      "f1_teste": 0.955562,
+      "acc_teste": 0.970158
+    }
+  }
+}

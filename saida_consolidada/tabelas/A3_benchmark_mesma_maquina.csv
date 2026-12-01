@@ -1,0 +1,5 @@
+rede,entrada,parametros_M,gpu_lote100_fp16_s_1k,mem_gpu_inf_lote100_mb,gpu_lote1_fp32_s_1k,cpu_lote1_fp32_s_1k,gpu,cpu,origem_pesos
+ResNet-18,224x224,11.2,0.3158,973.5,3.4921,30.16,NVIDIA GeForce RTX 4050 Laptop GPU,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",saida_exp1_exp3\checkpoints\exp1_resnet18_s42\melhor.pt
+InceptionV3,299x299,24.45,1.3002,1612.3,9.92,94.93,NVIDIA GeForce RTX 4050 Laptop GPU,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",saida_exp1_exp3\checkpoints\exp1_inception_v3_s42\melhor.pt
+VGG-16 BN,224x224,134.42,2.4337,3748.2,6.9996,102.48,NVIDIA GeForce RTX 4050 Laptop GPU,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel","torchvision vgg16_bn (weights=None, 38 classes)"
+FolhaNet,224x224,1.84,0.3234,868.0,5.3633,20.37,NVIDIA GeForce RTX 4050 Laptop GPU,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",saida_exp4\checkpoints\exp4_folhanet_s42\melhor.pt

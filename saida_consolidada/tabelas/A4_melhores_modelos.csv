@@ -1,0 +1,5 @@
+experimento,run_id,grupo,f1_val,f1_teste,acc_teste,auc_teste,pref
+Exp. 1,exp1_resnet18_s43,ResNet-18 (do zero),0.9893895020968891,0.9862684305420716,0.989807196364976,0.9998179680886038,saida_exp1_exp3/predicoes/exp1_resnet18_s43
+Exp. 2,exp2_sem_troca_inception_v3_s42,"InceptionV3 (ImageNet, sem_troca)",0.9797800397610894,0.9781607314660731,0.9861230504727987,0.9999017307270188,saida_exp2/predicoes/exp2_sem_troca_inception_v3_s42
+Exp. 3,exp3_folhanet_s42,FolhaNet (do zero),0.9500006178532738,0.9555621182659798,0.9701584182733636,0.9997079314755881,saida_exp1_exp3/predicoes/exp3_folhanet_s42
+Exp. 4,exp4_folhanet_s44,FolhaNet (Tiny ImageNet),0.9545059210962519,0.9531330638353763,0.9721232960825249,0.9996204217883715,saida_exp4/predicoes/exp4_folhanet_s44

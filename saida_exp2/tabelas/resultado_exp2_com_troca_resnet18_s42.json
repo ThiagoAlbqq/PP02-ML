@@ -1,0 +1,51 @@
+{
+  "exp": "exp2",
+  "variante": "com_troca",
+  "p_troca": 0.5,
+  "rede": "resnet18",
+  "semente": 42,
+  "epocas_treinadas": 10,
+  "melhor_epoca": 9,
+  "melhor_f1_val": 0.9719294862593456,
+  "tempo_treino_min": 12.977056606610615,
+  "lr": 0.001,
+  "metricas": {
+    "val": {
+      "acuracia": 0.9801056121822425,
+      "precisao_macro": 0.9781093333179374,
+      "sensibilidade_macro": 0.9674610404303688,
+      "f1_macro": 0.9719294862593456,
+      "auc_macro": 0.9998310695044392,
+      "f1_ic95": [
+        0.966133023107374,
+        0.9768885990592991
+      ]
+    },
+    "teste": {
+      "acuracia": 0.9796143927299521,
+      "precisao_macro": 0.9735013889458516,
+      "sensibilidade_macro": 0.9683866009883902,
+      "f1_macro": 0.9705843955471258,
+      "auc_macro": 0.9998518759792207,
+      "f1_ic95": [
+        0.9652769098749824,
+        0.9755126790803809
+      ]
+    },
+    "teste_neutro": {
+      "acuracia": 0.9712636620410168,
+      "precisao_macro": 0.9669907372745862,
+      "sensibilidade_macro": 0.9567878790008321,
+      "f1_macro": 0.9612991947198678,
+      "auc_macro": 0.9997272262222098,
+      "f1_ic95": [
+        0.955354507914541,
+        0.9666169045621932
+      ]
+    }
+  },
+  "tempo_predicao": {
+    "segundos_por_1000_gpu": 2.297761917114258,
+    "segundos_por_1000_cpu": 33.40620517730713
+  }
+}

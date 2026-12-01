@@ -1,0 +1,11 @@
+real,predita,n_erros,% da classe real,tipo
+Milho: Cercospora leaf spot Gray leaf spot,Milho: Northern Leaf Blight,7,9.090909090909092,mesma cultura: doença × doença
+Tomate: Target Spot,Tomate: Spider mites Two-spotted spider mite,7,3.3333333333333335,mesma cultura: doença × doença
+Batata: Late blight,Tomate: Late blight,6,4.0,entre culturas
+Tomate: Late blight,Tomate: Early blight,5,1.7543859649122806,mesma cultura: doença × doença
+Soja: sadia,Pimentão: sadia,5,0.6544502617801047,entre culturas
+Milho: Northern Leaf Blight,Milho: Cercospora leaf spot Gray leaf spot,4,2.7210884353741496,mesma cultura: doença × doença
+Tomate: Bacterial spot,Tomate: Target Spot,4,1.2539184952978057,mesma cultura: doença × doença
+Tomate: Tomato Yellow Leaf Curl Virus,Tomate: Bacterial spot,3,0.373134328358209,mesma cultura: doença × doença
+Tomate: Late blight,Batata: Late blight,2,0.7017543859649122,entre culturas
+Tomate: Early blight,Tomate: Late blight,2,1.3333333333333333,mesma cultura: doença × doença

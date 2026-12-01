@@ -1,0 +1,10 @@
+comparacao,modelo_A,modelo_B,acc_A,acc_B,A_certo_B_errado_b,A_errado_B_certo_c,estatistica,p_valor,significativo_5pct
+Exp.3 FolhaNet (s42) vs Exp.4 FolhaNet Tiny (s42),Exp.3 FolhaNet (s42),Exp.4 FolhaNet Tiny (s42),0.9701584182733636,0.9738425641655409,118,148,3.161654135338346,0.07538676174739406,Não
+Exp.1 ResNet-18 (s42) vs Exp.3 FolhaNet (s42),Exp.1 ResNet-18 (s42),Exp.3 FolhaNet (s42),0.9910352449957018,0.9701584182733636,189,19,137.3125,1.0302610932524299e-31,Sim
+"Exp.1 ResNet-18 (s42, 30ep) vs Exp.2 ResNet-18 sem_troca (s42, 10ep)","Exp.1 ResNet-18 (s42, 30ep)","Exp.2 ResNet-18 sem_troca (s42, 10ep)",0.9910352449957018,0.9817020754021859,126,50,31.960227272727273,1.573616898886598e-08,Sim
+"Exp.1 InceptionV3 (s42, 30ep) vs Exp.2 InceptionV3 sem_troca (s42, 10ep)","Exp.1 InceptionV3 (s42, 30ep)","Exp.2 InceptionV3 sem_troca (s42, 10ep)",0.9844037823897827,0.9861230504727987,78,92,0.9941176470588236,0.31873806376587577,Não
+"Exp.2 ResNet-18 sem_troca (s42, teste) vs Exp.2 ResNet-18 com_troca (s42, teste)","Exp.2 ResNet-18 sem_troca (s42, teste)","Exp.2 ResNet-18 com_troca (s42, teste)",0.9817020754021859,0.9796143927299521,46,29,3.4133333333333336,0.06467168750236404,Não
+"Exp.2 ResNet-18 sem_troca (s42, neutro) vs Exp.2 ResNet-18 com_troca (s42, neutro)","Exp.2 ResNet-18 sem_troca (s42, neutro)","Exp.2 ResNet-18 com_troca (s42, neutro)",0.9334397642146629,0.9712636620410168,49,357,232.14039408866995,2.035014548017842e-52,Sim
+"Exp.2 InceptionV3 sem_troca (s42, teste) vs Exp.2 InceptionV3 com_troca (s42, teste)","Exp.2 InceptionV3 sem_troca (s42, teste)","Exp.2 InceptionV3 com_troca (s42, teste)",0.9861230504727987,0.9839125629374923,40,22,4.661290322580645,0.030849999436874987,Sim
+"Exp.2 InceptionV3 sem_troca (s42, neutro) vs Exp.2 InceptionV3 com_troca (s42, neutro)","Exp.2 InceptionV3 sem_troca (s42, neutro)","Exp.2 InceptionV3 com_troca (s42, neutro)",0.6410413852388555,0.9770354906054279,24,2760,2686.8624281609195,0.0,Sim
+Exp.2 ResNet-18 com_troca (s42) vs Exp.4 FolhaNet Tiny (s42),Exp.2 ResNet-18 com_troca (s42),Exp.4 FolhaNet Tiny (s42),0.9796143927299521,0.9738425641655409,137,90,9.321585903083701,0.0022646989465339574,Sim

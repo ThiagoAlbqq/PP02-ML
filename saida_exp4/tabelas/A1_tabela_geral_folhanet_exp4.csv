@@ -1,0 +1,3 @@
+Experimento,Rede,Conjunto,Sementes,Acurácia,Precisão Macro,Sensibilidade Macro,F1 Macro,AUC Macro,IC 95% F1 (teste s42)
+Exp 4 (Pré-treino Tiny ImageNet),FolhaNet (própria),val,3,0.9719 ± 0.0006,0.9651 ± 0.0017,0.9452 ± 0.0030,0.9529 ± 0.0019,0.9997 ± 0.0000,
+Exp 4 (Pré-treino Tiny ImageNet),FolhaNet (própria),teste,3,0.9731 ± 0.0009,0.9650 ± 0.0026,0.9493 ± 0.0034,0.9558 ± 0.0030,0.9996 ± 0.0000,[0.9519; 0.9650]

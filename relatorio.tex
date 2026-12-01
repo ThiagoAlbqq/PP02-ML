@@ -1,0 +1,681 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}
+% sem padrões de hifenização do português nesta instalação: hifenização desligada
+\lefthyphenmin=62 \righthyphenmin=62 \emergencystretch=4em \tolerance=1500
+\AtBeginDocument{\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabela}\renewcommand{\abstractname}{Resumo}\renewcommand{\refname}{Referências}}
+\usepackage[a4paper,margin=2.0cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\parskip}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{RUS0310 -- Aprendizado de Máquina}
+\rhead{PP02 -- Experimentos 1, 2, 3 e 4}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newtcolorbox{aviso}[1]{enhanced,colback=orange!7,colframe=orange!75!black,
+  coltitle=white,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,
+  left=5pt,right=5pt,top=3pt,bottom=3pt,breakable}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Diagnóstico de Doenças Foliares com Redes\\[2pt] Convolucionais}\\[8pt]
+{\large Experimentos 1, 2, 3 e 4: arquiteturas consagradas, troca de fundo\\ e topologia própria (FolhaNet) na PlantVillage (38 classes)}\\[8pt]
+RUS0310 -- Aprendizado de Máquina -- Projeto Prático 02\\[4pt]
+\textbf{Integrantes:}\\
+Thiago Celestino de Albuquerque (Matrícula: 569626) $\cdot$ Thiago Henrique Cardoso Dias da Silva (Matrícula: 580851)\\
+Yasmim Macedo Gonçalves (Matrícula: 569888) $\cdot$ Eyrick Almeida Galvão (Matrícula: 570391)\\[4pt]
+1º de dezembro de 2026
+\end{center}
+
+\begin{abstract}
+\noindent Este relatório documenta a modelagem, implementação e avaliação experimental completa dos \textbf{quatro experimentos} do PP02 executados integralmente pela equipe em GPU própria (NVIDIA GeForce RTX 4050 Laptop GPU, 6~GB VRAM) sobre a base PlantVillage (54.284 imagens limpas, 38 classes, 14 culturas, com subamostra estratificada de 50\% do treino = 19.000 imagens e 8.143 imagens em validação e teste sobre o mesmo \code{particao.csv}): \textbf{Exp.~1} (ResNet-18 em 3 sementes e InceptionV3 treinadas do zero, 30 épocas); \textbf{Exp.~2} (ajuste fino com pesos oficiais da ImageNet-1k, 10 épocas, em ablação pareada do módulo clássico OpenCV \code{preprocessamento.py} --- \code{sem\_troca} vs \code{com\_troca} --- e diagnóstico em fundo neutro \code{teste\_neutro}); \textbf{Exp.~3} (topologia própria \textbf{FolhaNet}, com 1.839.846 parâmetros e campo receptivo teórico de $1051\times1051$ pixels, treinada do zero por 15 épocas); e \textbf{Exp.~4} (FolhaNet pré-treinada na Tiny ImageNet --- 200 classes, $64\times64$, 40,98\% Top-1 --- e ajustada na PlantVillage por 30 épocas em 3 sementes). O melhor modelo global foi a \textbf{ResNet-18 do zero (Exp.~1, s43)}, com $\mathrm{F1}=0{,}9888\pm0{,}0009$ na validação e $\mathrm{F1}=0{,}9872\pm0{,}0012$ ($99{,}04\%$ de acurácia) no teste. No Exp.~2, o ajuste fino ImageNet-1k mostrou grande ganho de rapidez inicial: já na época 10 superou o treino do zero na validação (ResNet-18: $0{,}9701$ vs $0{,}9331$; InceptionV3: $0{,}9798$ vs $0{,}8989$), igualando o resultado final de 30 épocas do Exp.~1 na InceptionV3 sem diferença estatisticamente detectável ($p=0{,}3187$). Na ablação de fundo, \code{com\_troca} reduziu drasticamente a queda em \code{teste\_neutro}: na InceptionV3, de $-25{,}31$ pontos percentuais ($\mathrm{F1}=0{,}7251$, 2.104 erros entre culturas) para $-0{,}92$ p.p.\ ($\mathrm{F1}=0{,}9662$), e na ResNet-18, de $-4{,}93$ p.p.\ para $-1{,}22$ p.p. Na comparação controlada entre Exp.~3 (FolhaNet do zero, 15 épocas, $\mathrm{LR}=0{,}01$) e Exp.~4 (FolhaNet Tiny ImageNet, 30 épocas, $\mathrm{LR}=0{,}001$), ambos alcançaram $\mathrm{F1}\approx0{,}956$ no teste ($0{,}9556$ vs $0{,}9558\pm0{,}0030$, sem diferença detectável no McNemar, $p=0{,}0754$). Declara-se explicitamente que as taxas de aprendizado ($\mathrm{LR}=0{,}01$ no zero e $\mathrm{LR}=0{,}001$ no ajuste fino) \textbf{não foram calibradas por busca}; portanto, as comparações de transferência são condicionais a essas taxas. No benchmark padronizado na mesma máquina, a FolhaNet foi a mais rápida em CPU (\textbf{20,37~s} por 1.000 imagens) e empatou com a ResNet-18 em GPU lote 100 FP16 ($0{,}323$~s vs $0{,}316$~s).
+\end{abstract}
+
+%====================================================================
+\section{Identificação e escopo}
+\subsection{Equipe e divisão de tarefas}
+\begin{table}[H]
+\centering\small
+\caption{Integrantes da equipe e atribuições no PP02.}\label{tab:equipe}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{2.0cm}Y}
+\toprule
+Integrante & Matrícula & Principais responsabilidades\\
+\midrule
+Thiago Celestino de Albuquerque & 569626 & Experimento 4 (pré-treino Tiny ImageNet + ajuste fino FolhaNet), consolidação estatística (A2), benchmark A3 e relatório\\
+Thiago Henrique Cardoso Dias da Silva & 580851 & Pré-processamento, segmentação clássica OpenCV (\code{preprocessamento.py}) e Experimento 2\\
+Yasmim Macedo Gonçalves & 569888 & Análise exploratória, particionamento, execução local dos Experimentos 1 e 3 e tabelas A1--A6\\
+Eyrick Almeida Galvão & 570391 & Validação de métricas, curvas de aprendizado, análise de erros (A4--A6) e revisão final\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Declaração de uso de ferramentas de IA}
+Conforme exigido pelo enunciado, declara-se o uso de modelos de linguagem (Claude/Anthropic e Gemini) como apoio pontual no desenvolvimento de código e na revisão do texto, com auditoria direta da equipe sobre cada arquivo e saída numérica:
+\begin{itemize}
+\item \code{preprocessamento.py}: apoio na estruturação da segmentação clássica OpenCV/CIELAB; revisado por inspeção visual das máscaras (\code{04\_troca\_de\_fundo.jpg}) e verificação quantitativa em \code{controle\_mascaras.csv}.
+\item \code{Experimento2.py}: apoio na adaptação do carregador paralelo para Windows (\code{ThreadPoolExecutor}) e integração com \code{preprocessamento.py}; conferido e executado na íntegra na RTX 4050.
+\item \code{rodar\_exp3\_e\_avaliar\_autorais.py} e \code{Experimento4.py}: apoio na estruturação do carregador em memória para Windows, pré-treino na Tiny ImageNet, ajuste fino e inferência via \code{--classificar}; validados em execução completa na RTX 4050 contra o protocolo de \code{pp02\_exp1\_exp3.py}.
+\item \code{consolidar\_resultados.py} e \code{benchmark\_a3\_unificado.py}: apoio nos scripts de consolidação A1--A6, McNemar pareado e benchmark de latência na mesma máquina; auditados pela igualdade exata dos vetores de rótulos de teste e checagem direta de cada arquivo \code{.csv}.
+\item \code{relatorio.tex}: apoio na diagramação LaTeX e revisão metodológica crítica; todos os valores numéricos, figuras e ressalvas foram verificados diretamente contra as saídas geradas pela equipe.
+\end{itemize}
+
+\subsection{Recursos computacionais e soma de tempo de GPU (100\% RTX 4050)}
+Todas as execuções reportadas neste documento foram rodadas pela própria equipe em \textbf{NVIDIA GeForce RTX 4050 Laptop GPU (6~GB VRAM, Windows)} sobre exatamente a mesma partição (\code{particao.csv}) e a mesma subamostra estratificada de 50\% do treino (\textbf{19.000 imagens}, permitida pelo enunciado mediante declaração):
+\begin{enumerate}
+\item \textbf{Experimento 1 (do zero, 30 épocas, $\mathrm{LR}=0{,}01$):} ResNet-18 em 3 sementes (42, 43, 44: $92{,}5 + 92{,}8 + 93{,}1 = 278{,}5$~min) e InceptionV3 (42: $251{,}1$~min). Subtotal Exp.~1: \textbf{529,5~min (8,83~h)}.
+\item \textbf{Experimento 2 (ajuste fino ImageNet-1k, 10 épocas, paciência 3, $\mathrm{LR}=0{,}001$):} ablação pareada \code{sem\_troca} vs \code{com\_troca} com o módulo \code{preprocessamento.py} em ResNet-18 (3 sementes) e InceptionV3 (42) + avaliação em \code{teste} e \code{teste\_neutro} (8 execuções). Subtotal Exp.~2: \textbf{115,5~min (1,93~h)}.
+\item \textbf{Experimento 3 (FolhaNet do zero, 15 épocas, paciência 5, $\mathrm{LR}=0{,}01$):} FolhaNet (semente 42). Por ter sido executado ao final da campanha experimental --- após a GPU única do notebook (RTX 4050) já acumular $18{,}23$~h nos Exps.~1 ($8{,}83$~h), 2 ($1{,}93$~h) e 4 ($7{,}48$~h) ---, otimizou-se o carregador em memória com 8 \emph{threads} (reduzindo o tempo por época da FolhaNet de $221{,}0$~s no Exp.~4 para $150{,}7$~s), permitindo concluir 15 épocas na janela disponível e já alcançar $\mathrm{F1}=0{,}9556$ no teste. Subtotal Exp.~3: \textbf{37,7~min (0,63~h)}.
+\item \textbf{Experimento 4 (FolhaNet pré-treinada na Tiny ImageNet, $\mathrm{LR}=0{,}001$):} pré-treino completo na Tiny ImageNet por 25 épocas (\textbf{81,0~min = 1,35~h}) + ajuste fino em 3 sementes (42, 43, 44) por 30 épocas (\textbf{368,0~min = 6,13~h}). Subtotal Exp.~4: \textbf{449,0~min (7,48~h)}.
+\end{enumerate}
+\textbf{Soma geral declarada de tempo de GPU:} \textbf{1.131,7~min (18,86~h)} na RTX 4050. Por restrição de limite de 6~GB de VRAM e prazo total, não foi executado treino da \textbf{VGG-16 BN} (134,42~M parâmetros; cuja latência de inferência foi, porém, medida no benchmark padronizado A3 na mesma máquina), limitou-se o Exp.~2 a 10 épocas e o Exp.~3 a 1 semente (42) e 15 épocas, e não foram treinadas variações adicionais da FolhaNet.
+
+\begin{aviso}{Transparência na comparação entre orçamentos e taxas de aprendizado}
+Todos os quatro experimentos compartilham o mesmo conjunto de treino (50\% estratificado = 19.000 imagens), validação (8.143 imagens) e teste (8.143 imagens). Como os orçamentos de épocas diferem por limite de GPU (30 épocas nos Exps.~1 e 4; 15 no Exp.~3; 10 no Exp.~2), a Seção~6.2 complementa o McNemar no teste final com a \textbf{comparação controlada no mesmo número de épocas na validação (épocas 3, 10 e 15)}. Ademais, \textbf{as taxas de aprendizado ($\mathrm{LR}=0{,}01$ do zero e $\mathrm{LR}=0{,}001$ no ajuste fino) não foram calibradas por busca prévia}, tornando condicionais as comparações de transferência entre experimentos.
+\end{aviso}
+
+\subsection{Cobertura das exigências do PP02 e verificação de acesso único ao teste}
+A Tabela~\ref{tab:escopo} resume o atendimento dos requisitos. Quanto à regra de \textbf{usar o conjunto de teste uma única vez com os modelos congelados}:
+\begin{itemize}
+\item \textbf{Experimentos 1 e 3:} cumpriu-se integralmente o congelamento prévio. Todos os 5 checkpoints finais (4 do Exp.~1 e 1 do Exp.~3) permaneceram congelados e foram avaliados juntos sobre o conjunto de teste uma única vez, com registro auditável em \code{saida\_exp1\_exp3/teste\_acessado.json} (acesso em \code{2026-12-01T12:06:51+00:00}, gravando \code{ckpt\_sha256} e métricas exatas).
+\item \textbf{Experimentos 2 e 4 (desvio declarado):} nos scripts \code{Experimento2.py} e \code{Experimento4.py}, o laço de treinamento utilizou apenas treino e validação, mas a avaliação do teste ocorreu logo após o término de cada execução sobre o respectivo \code{melhor.pt}. \textbf{Declara-se expressamente esse desvio} frente ao congelamento global prévio exigido pelo enunciado, registrando-se que \textbf{nenhuma decisão de arquitetura, hiperparâmetro, parada ou seleção foi alterada após observar o conjunto de teste}.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Cobertura das exigências do enunciado neste relatório.}\label{tab:escopo}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.0cm}Y}
+\toprule
+Item do enunciado & Situação & Evidência consolidada\\
+\midrule
+Exp.~1 (redes do zero) & Parcial (sem VGG-16) & ResNet-18 (3 sementes) e InceptionV3 (s42), 30 épocas na RTX 4050\\
+Exp.~2 (ajuste fino ImageNet) & Parcial (sem VGG-16; LR não cal.) & Ablação pareada com \code{preprocessamento.py} (\code{sem\_troca} vs \code{com\_troca} e \code{teste\_neutro}), 10 épocas\\
+Exp.~3 (FolhaNet do zero) & Parcial (1 sem., 15 ép.) & FolhaNet (1,84~M par., s42), 15 épocas na RTX 4050 ($\mathrm{F1}=0{,}9556$ no teste)\\
+Exp.~4 (FolhaNet pré-treinada) & Concluído (LR não cal.) & Pré-treino Tiny ImageNet (25 ép., 40,98\% Top-1) + ajuste fino 3 sementes (30 ép.)\\
+Partição única (70/15/15) & Verificado & \code{particao.csv} idêntico nos 16 modelos (54.284 linhas; 8.143 teste em ordem idêntica)\\
+Teste usado uma única vez & Parcial (desvio declarado) & Exps.~1 e 3 congelados e auditados em \code{teste\_acessado.json}; Exps.~2 e 4 medidos pós-treino sem revisão\\
+Análises A1--A6 + McNemar & Concluído & Validação, AUC, IC 95\%, McNemar pareado, benchmark A3 na mesma máquina e Apêndice de 38 classes\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%====================================================================
+\section{Fundamentação teórica}
+\subsection{Do perceptron à MLP, entropia cruzada e retropropagação}
+O perceptron calcula $\hat y=\varphi(\mathbf w^\top\mathbf x+b)$, uma separação linear do espaço de entrada seguida de ativação não linear. Empilhar camadas forma a MLP, $\mathbf h^{(l)}=\varphi(\mathbf W^{(l)}\mathbf h^{(l-1)}+\mathbf b^{(l)})$, que aproxima funções contínuas arbitrárias, mas trata a imagem como vetor sem preservar estrutura espacial. Para $K=38$ classes, a camada final produz logits $\mathbf z\in\mathbb R^K$ e o \emph{softmax} converte-os em probabilidades $p_k=e^{z_k}/\sum_{j=1}^K e^{z_j}$. A perda de entropia cruzada média sobre um lote de $N$ exemplos é
+\begin{equation}
+\mathcal L=-\frac1N\sum_{i=1}^N\log p_{y_i}(\mathbf x_i),\qquad \frac{\partial\mathcal L_i}{\partial\mathbf z}=\mathbf p-\mathbf e_{y_i}.
+\end{equation}
+Pela regra da cadeia da retropropagação, definindo $\boldsymbol\delta^{(l)}=\partial\mathcal L/\partial\mathbf z^{(l)}$, obtêm-se $\boldsymbol\delta^{(l)}=\big(\mathbf W^{(l+1)\top}\boldsymbol\delta^{(l+1)}\big)\odot\varphi'(\mathbf z^{(l)})$ e $\partial\mathcal L/\partial\mathbf W^{(l)}=\boldsymbol\delta^{(l)}\mathbf h^{(l-1)\top}$. O otimizador usado em todos os experimentos é o SGD com momento de Nesterov:
+\begin{equation}
+g_t\leftarrow\nabla\mathcal L(\theta_t)+\lambda\theta_t,\qquad b_t\leftarrow\mu b_{t-1}+g_t,\qquad \theta_{t+1}\leftarrow\theta_t-\eta_t\,(g_t+\mu b_t),
+\end{equation}
+com $\mu=0{,}9$ e decaimento de pesos $\lambda=5\times10^{-4}$.
+
+\subsection{Redes convolucionais e a economia de parâmetros}
+Uma camada densa ligada a uma imagem $224\times224\times3$ tem $150.528$ entradas; com apenas $1.000$ neurônios exige $150.528\cdot1000+1000=\mathbf{150.529.000}$ parâmetros. Já uma convolução $3\times3$ de 3 para 64 canais requer apenas $64\cdot(3\cdot3\cdot3)+64=\mathbf{1.792}$ parâmetros, independentemente da resolução, pois os filtros são compartilhados por todas as posições espaciais. Para produzir um mapa $224\times224\times64$ ($3.211.264$ valores) com camada densa seriam necessários cerca de $3.211.264\times150.528\approx\mathbf{4{,}8\times10^{11}}$ pesos.
+
+Na FolhaNet, a convolução \textbf{separável em profundidade} (\emph{depthwise} espacial seguida de \emph{pointwise} $1\times1$) amplia essa economia: para 256 canais de entrada e saída, uma convolução padrão $3\times3$ usa $256\cdot256\cdot9=589.824$ pesos contra $256\cdot9+256\cdot256=67.840$ na versão separável (\textbf{8,7 vezes menos}); com núcleo $5\times5$, são $1.638.400$ contra $71.936$ (\textbf{22,8 vezes menos}), reduzindo drasticamente o custo em CPU.
+
+\subsection{Arquiteturas consagradas utilizadas}
+\textbf{ResNet-18} (He et al., 2016): 18 camadas com pesos em blocos residuais $y=F(x)+x$ ($\approx 11{,}20$~M parâmetros com 38 saídas), entrada $224\times224$. \textbf{InceptionV3} (Szegedy et al., 2016): ramos paralelos multiescala e convoluções fatoradas ($\approx 24{,}45$~M parâmetros com classificador auxiliar no treino), entrada $299\times299$. \textbf{VGG-16 com normalização em lote} (\code{vgg16\_bn}, Simonyan e Zisserman, 2015): 13 convoluções $3\times3$ e 3 camadas densas ($\approx 134{,}42$~M parâmetros, 76\% na primeira densa $25.088\times4096$), entrada $224\times224$; devido ao consumo de memória e tempo na RTX 4050 (6~GB VRAM), a VGG-16 BN foi avaliada apenas no benchmark padronizado de inferência (Seção~6.3), sem treino completo.
+
+\subsection{Transferência de aprendizado e métricas de avaliação}
+Conforme Yosinski et al.\ (2014), camadas iniciais aprendem filtros gerais transferíveis entre tarefas visuais, enquanto camadas finais se especializam na tarefa-alvo. Para cada classe $c$ (um-contra-todos), definem-se a partir de verdadeiros positivos ($\mathrm{VP}_c$), falsos positivos ($\mathrm{FP}_c$), falsos negativos ($\mathrm{FN}_c$) e verdadeiros negativos ($\mathrm{VN}_c$):
+\begin{equation}
+\begin{gathered}
+\text{Precisão}_c=\frac{\mathrm{VP}_c}{\mathrm{VP}_c+\mathrm{FP}_c},\qquad
+\text{Sensibilidade}_c=\frac{\mathrm{VP}_c}{\mathrm{VP}_c+\mathrm{FN}_c},\\
+\mathrm{F1}_c=\frac{2\,\text{Precisão}_c\,\text{Sensibilidade}_c}{\text{Precisão}_c+\text{Sensibilidade}_c},\qquad
+\mathrm{TFP}_c=\frac{\mathrm{FP}_c}{\mathrm{FP}_c+\mathrm{VN}_c}.
+\end{gathered}
+\end{equation}
+A \textbf{F1 macro} ($\frac{1}{K}\sum_{c=1}^K \mathrm{F1}_c$) dá peso idêntico às 38 classes; na PlantVillage (desbalanceamento de $36{,}2\times$), uma classe rara como batata sadia (0,28\% da base) pesa $0{,}28$ p.p.\ na acurácia global, mas $1/38\approx2{,}63$ p.p.\ na F1 macro, tornando a F1 macro o critério único de escolha de época e modelo. Adicionalmente, as curvas ROC são plotadas com TFP em escala logarítmica para revelar erros que $\mathrm{AUC}\approx 1{,}0$ oculta (detalhado na Seção~6.4).
+
+%====================================================================
+\section{Modelagem do problema e dados}
+\subsection{Modelagem formal}
+\begin{itemize}
+\item \textbf{Tipo de aprendizado:} supervisionado, classificação multiclasse com $K=38$ classes (\code{Cultura\_\_\_Condição}).
+\item \textbf{Espaço de entrada $\mathcal X$:} imagens RGB $256\times256$ redimensionadas para $224\times224$ (ResNet-18 e FolhaNet) ou $299\times299$ (InceptionV3), normalizadas pela média $(0{,}485;\,0{,}456;\,0{,}406)$ e desvio $(0{,}229;\,0{,}224;\,0{,}225)$ da ImageNet em todos os experimentos.
+\item \textbf{Espaço de saída $\mathcal Y=\{0,\dots,37\}$:} índice inteiro em ordem alfabética dos nomes de pasta.
+\item \textbf{Hipótese de distribuição:} supõe-se que treino, validação e teste provêm da mesma distribuição de laboratório (folhas destacadas sobre fundo controlado e iluminação uniforme), hipótese frágil diante de fotografias de campo (Seção~7).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  caixa/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,text width=25mm,fill=blue!5},
+  exp/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,text width=39mm,fill=green!7},
+  seta/.style={-{Stealth[length=2mm]}}]
+\node[caixa] (raw) at (0,0) {PlantVillage\\raw/color (38 classes)};
+\node[caixa] (lim) at (3.4,0) {Limpeza MD5:\\54.284 imagens};
+\node[caixa] (part) at (6.8,0) {Partição 70/15/15\\+ 50\% treino (s42)};
+\node[exp] (e13) at (2.8,-2.0) {Exps.~1 e 3 (do zero, $\mathrm{LR}=0{,}01$)\\ResNet-18, InceptionV3, FolhaNet};
+\node[exp] (e24) at (8.0,-2.0) {Exps.~2 e 4 (transf., $\mathrm{LR}=0{,}001$)\\ImageNet-1k (ablação) / Tiny $\to$ FolhaNet};
+\node[caixa] (melhor) at (5.4,-4.0) {Melhor época\\(F1 macro val.)};
+\node[caixa] (aval) at (9.0,-4.0) {Avaliação única\\no teste (8.143 imgs)};
+\node[caixa] (ana) at (12.6,-4.0) {Análises A1--A6\\e McNemar};
+\draw[seta] (raw)--(lim); \draw[seta] (lim)--(part);
+\draw[seta] (part.south)--++(0,-4mm)-|(e13.north);
+\draw[seta] (part.south)--++(0,-4mm)-|(e24.north);
+\draw[seta] (e13.south)--++(0,-4mm)-|(melhor.north);
+\draw[seta] (e24.south)--++(0,-4mm)-|(melhor.north);
+\draw[seta] (melhor)--(aval); \draw[seta] (aval)--(ana);
+\end{tikzpicture}
+\caption{Pipeline experimental unificado dos Experimentos 1 a 4 sobre a mesma partição (RTX 4050).}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Análise exploratória, limpeza e partição}
+Das 54.305 imagens brutas ($256\times256$, RGB), a deduplicação por hash MD5 removeu 21 cópias idênticas, restando \textbf{54.284 imagens} em 38 classes e 14 culturas. A maior classe (\emph{Orange\_\_\_Haunglongbing}) contém 5.507 imagens e a menor (\emph{Potato\_\_\_healthy}), 152 (razão $36{,}2\times$). Cinco culturas possuem classe única (mirtilo, framboesa e soja sadias; laranja e abóbora doentes). A partição estratificada por imagem (semente 42) gerou 37.998 imagens no treino completo --- das quais todos os experimentos usaram a \textbf{mesma subamostra estratificada de 50\% (19.000 imagens)} ---, \textbf{8.143 de validação} e \textbf{8.143 de teste}. Verificou-se programaticamente que os vetores de rótulos e ordem do teste são exatamente idênticos nos 16 modelos treinados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{saida_exp2/figuras/01_contagem_por_classe.png}\\[6pt]
+\includegraphics[width=0.92\textwidth]{saida_exp2/figuras/02_mosaico_classes.jpg}
+\caption{Análise exploratória: contagem por classe após limpeza (acima) e mosaico das 38 classes (abaixo).}\label{fig:dados}
+\end{figure}
+
+\subsection{Aumento de dados com justificativa agronômica e troca de fundo (\code{preprocessamento.py})}
+A Tabela~\ref{tab:aug} resume todas as transformações aplicadas online apenas no treino (validação e teste recebem somente \code{Resize} e normalização). No módulo \code{preprocessamento.py} (\code{classica\_v1}, 100\% OpenCV sem pesos aprendidos), a segmentação combina distância de cor CIELAB ao fundo da moldura e saturação + Otsu com porta de qualidade: sobre 27.143 imagens únicas de treino (50\%) + teste, obteve \textbf{15.978 imagens segmentadas (\code{ok}, 58,87\%)} e \textbf{11.165 preservadas (\code{sem\_segmentacao}, 41,13\%)}. Considerando \textbf{exclusivamente o conjunto de teste} (onde atua o diagnóstico \code{teste\_neutro}), a cobertura é de \textbf{4.810/8.143 imagens (\code{ok}, 59,07\%)} e \textbf{3.333 (\code{sem\_segmentacao}, 40,93\%)}, garantindo nunca apagar tecido foliar na dúvida.
+
+\begin{table}[H]
+\centering\small
+\caption{Aumento de dados online do treino e justificativa agronômica.}\label{tab:aug}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}Y}
+\toprule
+Transformação & Justificativa agronômica e riscos\\
+\midrule
+\code{RandomResizedCrop} (escala 0,75--1,0; razão 0,9--1,1) & Simula variações de enquadramento e distância da câmera; escala mínima 0,75 reduz o risco de cortar lesões pequenas na borda.\\
+Espelhamento horizontal e vertical & Folha destacada fotografada de cima não possui orientação canônica; espelhos preservam morfologia e sintoma.\\
+Rotação múltipla de $90^\circ$ & Idem; rotações retas evitam cantos pretos artificiais de interpolação.\\
+\code{ColorJitter} (brilho e contraste $\pm15\%$, sem matiz nem saturação) & Simula variações de iluminação mantendo matiz e saturação intocados, pois clorose (amarelecimento) e necrose (escurecimento) são sintomas de cor.\\
+Normalização ImageNet & Padroniza a escala de entrada entre redes do zero e pré-treinadas.\\
+Troca de fundo (\textbf{só Exp.~2 \code{com\_troca}}, $p=0{,}5$) & Substitui o fundo das imagens \code{ok} (58,78\% no treino; 59,07\% no teste) por cor aleatória do banco do treino + gradiente ($\pm10\%$) + ruído ($\sigma=4$) para atenuar atalhos de bancada (Noyan, 2022).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{saida_exp2/figuras/03_aumento_de_dados.jpg}\\[6pt]
+\includegraphics[width=0.90\textwidth]{saida_exp2/figuras/04_troca_de_fundo.jpg}
+\caption{Acima: aumento online no treino (\code{03\_aumento\_de\_dados.jpg}). Abaixo: verificação visual da segmentação clássica e troca aleatória de fundo (\code{04\_troca\_de\_fundo.jpg}).}\label{fig:aug}
+\end{figure}
+
+%====================================================================
+\section{Configuração de treino, hiperparâmetros e curvas (Exps.~1 a 4)}
+\subsection{Protocolo de treinamento e declaração sobre taxa de aprendizado}
+A Tabela~\ref{tab:config} apresenta a configuração do laço de treino explícito (\emph{forward}, perda, \code{GradScaler} FP16, corte de gradiente em 5,0, passo SGD Nesterov e escalonamento cosseno com aquecimento de 2 épocas). Na \textbf{InceptionV3}, mantém-se no treino o classificador auxiliar com 38 saídas e perda $\mathcal L=\mathcal L_{\text{princ}}+0{,}4\,\mathcal L_{\text{aux}}$ (valor do artigo original para injetar gradiente em camadas intermediárias; na avaliação usa-se somente a saída principal).
+
+\paragraph{Declaração obrigatória sobre busca de taxa de aprendizado.} Por restrição de tempo de GPU, \textbf{não houve busca de hiperparâmetros de taxa de aprendizado em nenhum dos quatro experimentos}: manteve-se $\eta_0=0{,}01$ fixa nos treinos do zero (Exps.~1 e 3) e $\eta_0=0{,}001$ fixa nos ajustes finos (Exps.~2 e 4). Embora \code{Experimento2.py} implemente a rotina \code{BUSCAR\_LR} (grade $\{0{,}0003;\,0{,}001;\,0{,}003\}$), a flag permaneceu desativada (\code{BUSCAR\_LR = False}). Assim, qualquer comparação entre treino do zero e ajuste fino é condicional a essas taxas fixas.
+
+\begin{table}[H]
+\centering\small
+\caption{Configuração dos Experimentos 1, 2, 3 e 4 na RTX 4050 (50\% treino = 19.000 imagens).}\label{tab:config}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.8cm}}
+\toprule
+Item & Exps.~1 e 3 (do zero) & Exps.~2 e 4 (ajuste fino)\\
+\midrule
+Execuções & Exp.~1: ResNet-18 (s42, s43, s44), InceptionV3 (s42). Exp.~3: FolhaNet (s42) & Exp.~2: ResNet-18 (3 sem.) e InceptionV3 (s42) em \code{sem\_troca} e \code{com\_troca}. Exp.~4: FolhaNet (s42, s43, s44)\\
+Pesos iniciais & Aleatórios (Kaiming / zero-init BN na FolhaNet) & ImageNet-1k (\code{IMAGENET1K\_V1}, Exp.~2); Tiny ImageNet 25 ép.\ (Exp.~4); nenhuma camada congelada\\
+Entrada / lote & \multicolumn{2}{l}{$224\times224$ (InceptionV3: $299\times299$) / lote 64 em precisão mista FP16 (\code{channels\_last})}\\
+Otimizador & \multicolumn{2}{l}{SGD com momento de Nesterov ($\mu=0{,}9$), decaimento de pesos $5\times10^{-4}$, corte de gradiente $5{,}0$}\\
+Taxa $\eta_0$ & $0{,}01$ fixa (\textbf{não calibrada por busca}) & $0{,}001$ fixa (\textbf{não calibrada por busca}; \code{BUSCAR\_LR = False})\\
+Escalonamento & \multicolumn{2}{l}{Aquecimento linear nas 2 primeiras épocas + decaimento cosseno}\\
+Épocas / paciência & Exp.~1: 30 / 6; Exp.~3: 15 / 5 (F1 macro val.) & Exp.~2: 10 / 3; Exp.~4: 30 / 6 (F1 macro val.)\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Curvas de aprendizado, convergência e diagnóstico de sobreajuste}
+As Figuras~\ref{fig:curvas_exp134} e \ref{fig:curvas_exp2} exibem as curvas de F1 macro e perda de validação por época.
+\begin{itemize}
+\item \textbf{Exp.~1 (do zero, 30 épocas):} na ResNet-18, a F1 de validação sobe de $0{,}6915$ na época 3 para $0{,}9331$ na época 10 e atinge o pico em $0{,}9888\pm0{,}0009$ (melhores épocas: 26, 28 e 29), com perda ainda decrescente até a época 30 e sem indício de sobreajuste. Na InceptionV3, o início é mais lento ($0{,}2103$ na época 3; $0{,}8989$ na época 10), alcançando o melhor ponto na época 27 ($0{,}9794$).
+\item \textbf{Exp.~2 (ImageNet-1k, 10 épocas):} os pesos pré-treinados aceleram fortemente a convergência inicial: já na \textbf{época 3}, a ResNet-18 \code{sem\_troca} alcança $\mathrm{F1}=0{,}9328$ ($+24{,}1$ p.p.\ sobre o Exp.~1 na época 3) e a InceptionV3 atinge $0{,}8792$ ($+66{,}9$ p.p.). Na \textbf{época 10}, ambas superam o Exp.~1 no mesmo orçamento ($0{,}9701$ e $0{,}9798$), com perda ainda em queda e sem sobreajuste.
+\item \textbf{Exps.~3 e 4 (FolhaNet do zero vs Tiny ImageNet):} no Exp.~3 ($\mathrm{LR}=0{,}01$, 15 épocas), a FolhaNet atinge $0{,}6473$ na época 3, $0{,}9253$ na 10 e $0{,}9500$ na 14 (perda caindo até a 15). No Exp.~4 ($\mathrm{LR}=0{,}001$, 30 épocas), o arranque até a época 15 fica abaixo ($0{,}4542$ na época 3; $0{,}8784$ na 10; $0{,}9246$ na 15), refletindo a taxa conservadora não calibrada, e alcança $0{,}9529\pm0{,}0019$ entre as épocas 27 e 30 sem sobreajuste.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{saida_consolidada/figuras/curvas_exp1_autorais.png}\\[6pt]
+\includegraphics[width=0.95\textwidth]{saida_consolidada/figuras/curvas_exp3_exp4_autorais.png}
+\caption{Curvas de validação na RTX 4050 (50\% treino): Exp.~1 (acima) e comparação FolhaNet Exps.~3 e 4 (abaixo).}\label{fig:curvas_exp134}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{saida_consolidada/figuras/exp2_curvas_aprendizado.png}
+\caption{Exp.~2 (RTX 4050, 10 épocas): curvas de F1 macro e perda de validação (\code{sem\_troca} vs \code{com\_troca}).}\label{fig:curvas_exp2}
+\end{figure}
+
+%====================================================================
+\section{Topologia própria (FolhaNet) e Experimentos 3 e 4}
+\subsection{Visão geral, tabela camada a camada e campo receptivo}
+A \textbf{FolhaNet} foi projetada para execução leve e dispositivos móveis ($<5$~M de parâmetros, \emph{pooling} global aceitando resolução arbitrária, sem pesos ou módulos importados). As Figuras~\ref{fig:folhanet} e \ref{fig:bloco} ilustram a arquitetura, e as Tabelas~\ref{tab:folhanet} e \ref{tab:rf} detalham os $1.839.846$ parâmetros exatos ($\approx16\%$ da ResNet-18) e a evolução do campo receptivo teórico ($r\leftarrow r+(k-1)\,d\,j$, $j\leftarrow j\,s$), atingindo \textbf{$1051\times1051$ pixels} com salto acumulado de 32 (cobrindo toda a folha de $224\times224$; ressalva-se que o campo efetivo é menor que o teórico, conforme Luo et al., 2016).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=3.2mm,
+  caixa/.style={draw,rounded corners=2pt,align=center,minimum height=9.5mm,text width=17mm,fill=blue!5},
+  seta/.style={-{Stealth[length=2mm]}}]
+\node[caixa] (in) {Entrada\\$3\times224\times224$};
+\node[caixa,right=of in] (tr) {Tronco\\conv $3\times3$ (p.2)\\conv $3\times3$\\$32\times112\times112$};
+\node[caixa,right=of tr] (s1) {Estágio 1\\2 blocos, $k=3$\\$64\times56\times56$};
+\node[caixa,right=of s1] (s2) {Estágio 2\\3 blocos, $k=3$\\$128\times28\times28$};
+\node[caixa,below=5.5mm of in] (s3) {Estágio 3\\4 blocos, $k=5$\\$256\times14\times14$};
+\node[caixa,right=of s3] (s4) {Estágio 4\\2 blocos, $k=5$\\$512\times7\times7$};
+\node[caixa,right=of s4] (gp) {Pooling global + dropout 0,2\\512};
+\node[caixa,right=of gp] (fc) {Densa 38 + softmax\\38};
+\draw[seta] (in)--(tr); \draw[seta] (tr)--(s1); \draw[seta] (s1)--(s2);
+\draw[seta] (s2.south)--++(0,-2.8mm)-|(s3.north);
+\draw[seta] (s3)--(s4); \draw[seta] (s4)--(gp); \draw[seta] (gp)--(fc);
+\end{tikzpicture}
+\caption{Visão geral da FolhaNet (1.839.846 parâmetros).}\label{fig:folhanet}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=4mm,
+  caixa/.style={draw,rounded corners=2pt,align=center,minimum height=8.5mm,text width=17mm,fill=green!7},
+  seta/.style={-{Stealth[length=2mm]}}]
+\node (x) {$x$};
+\node[caixa,right=of x] (a) {DW $k\times k$ (p. $s$) + BN + ReLU};
+\node[caixa,right=of a] (b) {PW $1\times1$ + BN + ReLU};
+\node[caixa,right=of b] (c) {DW $k\times k$ + BN + ReLU};
+\node[caixa,right=of c] (d) {PW $1\times1$ + BN};
+\node[draw,circle,right=of d,inner sep=1pt] (soma) {$+$};
+\node[right=4mm of soma] (y) {ReLU};
+\node[draw,rounded corners=2pt,align=center,fill=orange!10,below=6mm of c,text width=68mm] (at) {Atalho: identidade, ou AvgPool + conv $1\times1$ + BN quando muda resolução/canais};
+\draw[seta] (x)--(a); \draw[seta] (a)--(b); \draw[seta] (b)--(c); \draw[seta] (c)--(d); \draw[seta] (d)--(soma); \draw[seta] (soma)--(y);
+\draw[seta] ($(x.east)+(2mm,0)$) |- (at.west);
+\draw[seta] (at.east) -| (soma.south);
+\end{tikzpicture}
+\caption{Bloco residual separável: $y=\mathrm{ReLU}(F(x)+\text{atalho}(x))$.}\label{fig:bloco}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\begin{minipage}[t]{0.55\textwidth}
+\centering
+\caption{FolhaNet camada a camada ($3\times224\times224$).}\label{tab:folhanet}
+\begin{tabular}{lcr}
+\toprule
+Camada & Saída ($C\times H\times W$) & Parâmetros\\
+\midrule
+Tronco: conv $3\times3$, passo 2 & $32\times112\times112$ & 928\\
+Tronco: conv $3\times3$ & $32\times112\times112$ & 9.280\\
+Estágio 1, bloco 1 (sep.\ $3\times3$) & $64\times56\times56$ & 9.632\\
+Estágio 1, bloco 2 & $64\times56\times56$ & 9.856\\
+Estágio 2, bloco 1 (sep.\ $3\times3$) & $128\times28\times28$ & 35.648\\
+Estágio 2, blocos 2 e 3 (cada) & $128\times28\times28$ & 36.096\\
+Estágio 3, bloco 1 (sep.\ $5\times5$) & $256\times14\times14$ & 142.976\\
+Estágio 3, blocos 2 a 4 (cada) & $256\times14\times14$ & 145.920\\
+Estágio 4, bloco 1 (sep.\ $5\times5$) & $512\times7\times7$ & 548.096\\
+Estágio 4, bloco 2 & $512\times7\times7$ & 553.984\\
+Pooling global + Densa ($512\to38$) & 38 & 19.494\\
+\midrule
+\textbf{Total} & & \textbf{1.839.846}\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\textwidth}
+\centering
+\caption{Campo receptivo teórico (caminho principal).}\label{tab:rf}
+\begin{tabular}{lccc}
+\toprule
+Etapa & Campo (px) & Salto (px) & Cobre 224?\\
+\midrule
+Tronco & 7 & 2 & não\\
+Estágio 1 & 35 & 4 & não\\
+Estágio 2 & 123 & 8 & não\\
+Estágio 3 & 603 & 16 & sim\\
+Estágio 4 & \textbf{1.051} & \textbf{32} & \textbf{sim}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\subsection{Justificativa das escolhas da FolhaNet}
+\begin{itemize}
+\item \textbf{Tronco com duas conv.\ $3\times3$ (32 canais, passo 2 na primeira):} reduz a resolução cedo ($224\to112$) mantendo filtros densos para texturas locais finas (pintas e bordas de lesão).
+\item \textbf{Convoluções separáveis em profundidade:} economia de $8{,}7\times$ a $22{,}8\times$ em parâmetros para execução leve em CPU.
+\item \textbf{Conexões residuais com escala final da BN inicializada em zero:} estabiliza 11 blocos profundos desde a primeira época (blocos iniciam próximos da identidade).
+\item \textbf{Núcleos $3\times3$ iniciais e $5\times5$ finais + \code{AvgPool} no atalho:} amplia o campo receptivo nos mapas menores ($14\times14$ e $7\times7$) sem descartar 3/4 das ativações ao reduzir resolução; \textbf{Pooling global + \code{dropout} $0{,}2$:} permite transferir pesos de $64\times64$ (Tiny ImageNet) diretamente para $224\times224$ (PlantVillage).
+\end{itemize}
+
+\subsection{Experimento 4: pré-treinamento na Tiny ImageNet e ajuste fino}
+No \textbf{Experimento 4}, pré-treinou-se a FolhaNet do zero na \textbf{Tiny ImageNet} (Le e Yang, 2015: 100.000 imagens de treino, 10.000 de validação, 200 classes gerais sem plantas doentes, $64\times64$) por \textbf{25 épocas} na RTX 4050 (\textbf{80,96~min}), atingindo \textbf{40,98\% de acurácia top-1} na validação (Figura~\ref{fig:tiny}). Pelo \emph{pooling} global adaptativo, os pesos convolucionais do melhor checkpoint foram transferidos para $224\times224$ na PlantVillage (substituindo apenas a cabeça $512\to38$), com ajuste fino completo em 3 sementes (42, 43, 44, $\mathrm{LR}=0{,}001$ fixa, 30 épocas, 368,0~min).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{saida_exp4/figuras/01_pretreino_tiny_imagenet_curvas.png}
+\caption{Exp.~4: pré-treinamento local da FolhaNet na Tiny ImageNet (25 épocas, 40,98\% top-1 val em 80,96~min).}\label{fig:tiny}
+\end{figure}
+
+%====================================================================
+\section{Análise dos resultados (A1 a A6)}
+\subsection{A1: Desempenho geral em validação e teste}
+A Tabela~\ref{tab:a1} consolida as métricas de validação e teste (8.143 imagens idênticas) para todos os 4 experimentos executados na RTX 4050 (50\% do treino). A \textbf{ResNet-18 do zero (Exp.~1)} lidera com $\mathrm{F1}=0{,}9888\pm0{,}0009$ na validação e $0{,}9872\pm0{,}0012$ no teste ($99{,}04\%$ de acurácia; melhor modelo individual: \code{exp1\_resnet18\_s43}, $\mathrm{F1}=0{,}9894$ na validação). No Exp.~2 com apenas 10 épocas, a \textbf{InceptionV3 (\code{sem\_troca})} atinge $0{,}9798$ na validação e $0{,}9782$ no teste (praticamente idêntica aos $0{,}9779$ da InceptionV3 do zero em 30 épocas). Os Exps.~3 (15 épocas) e 4 (30 épocas após pré-treino Tiny ImageNet) atingiram respectivamente $\mathrm{F1}=0{,}9556$ e $0{,}9558\pm0{,}0030$ no teste.
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A1: Desempenho em validação e teste na RTX 4050 (50\% treino; 8.143 imagens idênticas no teste).}\label{tab:a1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+Exp. & Rede (orçamento) & Sem. & F1 val. & Acc (teste) & Prec.\ M. & Sensib.\ M. & F1 teste & AUC teste & IC 95\% F1 (s42)\\
+\midrule
+\textbf{1} & \textbf{ResNet-18 (do zero, 30 ép.)} & \textbf{3} & $\mathbf{0{,}9888\pm0{,}0009}$ & $\mathbf{0{,}9904\pm0{,}0006}$ & $\mathbf{0{,}9899\pm0{,}0009}$ & $\mathbf{0{,}9848\pm0{,}0015}$ & $\mathbf{0{,}9872\pm0{,}0012}$ & $0{,}99983$ & $[0{,}9855;\,0{,}9914]$\\
+1 & InceptionV3 (do zero, 30 ép.) & 1 & $0{,}9794$ & $0{,}9844$ & $0{,}9820$ & $0{,}9743$ & $0{,}9779$ & $0{,}99984$ & $[0{,}9735;\,0{,}9824]$\\
+2 & ResNet-18 (ImageNet, \code{sem\_troca}, 10 ép.) & 3 & $0{,}9707\pm0{,}0027$ & $0{,}9819\pm0{,}0004$ & $0{,}9785\pm0{,}0017$ & $0{,}9723\pm0{,}0016$ & $0{,}9750\pm0{,}0014$ & $0{,}99987$ & $[0{,}9684;\,0{,}9776]$\\
+2 & ResNet-18 (ImageNet, \code{com\_troca}, 10 ép.) & 3 & $0{,}9693\pm0{,}0027$ & $0{,}9803\pm0{,}0026$ & $0{,}9758\pm0{,}0038$ & $0{,}9700\pm0{,}0042$ & $0{,}9724\pm0{,}0041$ & $0{,}99985$ & $[0{,}9653;\,0{,}9755]$\\
+2 & InceptionV3 (ImageNet, \code{sem\_troca}, 10 ép.) & 1 & $0{,}9798$ & $0{,}9861$ & $0{,}9790$ & $0{,}9774$ & $0{,}9782$ & $\mathbf{0{,}99990}$ & $[0{,}9731;\,0{,}9825]$\\
+2 & InceptionV3 (ImageNet, \code{com\_troca}, 10 ép.) & 1 & $0{,}9780$ & $0{,}9839$ & $0{,}9762$ & $0{,}9749$ & $0{,}9754$ & $0{,}99987$ & $[0{,}9705;\,0{,}9801]$\\
+3 & FolhaNet (do zero, 15 ép.) & 1 & $0{,}9500$ & $0{,}9702$ & $0{,}9673$ & $0{,}9467$ & $0{,}9556$ & $0{,}99971$ & $[0{,}9483;\,0{,}9618]$\\
+4 & FolhaNet (Tiny ImageNet, 30 ép.) & 3 & $0{,}9529\pm0{,}0019$ & $0{,}9731\pm0{,}0009$ & $0{,}9650\pm0{,}0026$ & $0{,}9493\pm0{,}0034$ & $0{,}9558\pm0{,}0030$ & $0{,}99964$ & $[0{,}9519;\,0{,}9650]$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{A2: Valor da transferência, comparação em épocas iguais e ablação de troca de fundo}
+A Tabela~\ref{tab:a2} reúne os testes pareados de McNemar no conjunto de teste ($8.143$ imagens, semente 42) e a Tabela~\ref{tab:epocas_ctrl} compara a F1 macro de validação exatamente nas \textbf{mesmas épocas (3, 10 e 15)} para separar o efeito da transferência do efeito do orçamento de épocas.
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A2: Testes de McNemar pareados no teste (semente 42, 8.143 imagens) e comparação entre arquiteturas.}\label{tab:a2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Comparação (semente 42) & Orçamento A $\times$ B & F1 teste A & F1 teste B & McNemar $(b,\,c)$ & $p$-valor & Conclusão ($\alpha=5\%$)\\
+\midrule
+Exp.~1 ResNet-18 vs Exp.~2 \code{sem\_troca} & 30 ép.\ $\times$ 10 ép. & $0{,}9886$ & $0{,}9732$ & $(126,\,50)$ & $1{,}6\times10^{-8}$ & A superior (orçamento maior)\\
+Exp.~1 InceptionV3 vs Exp.~2 \code{sem\_troca} & 30 ép.\ $\times$ 10 ép. & $0{,}9779$ & $0{,}9782$ & $(78,\,92)$ & $0{,}3187$ & Sem diferença detectável\\
+Exp.~3 FolhaNet vs Exp.~4 FolhaNet Tiny & 15 ép.\ $\times$ 30 ép. & $0{,}9556$ & $0{,}9586$ & $(118,\,148)$ & $0{,}0754$ & Sem diferença detectável\\
+\midrule
+Exp.~1 ResNet-18 vs Exp.~3 FolhaNet & 30 ép.\ $\times$ 15 ép. & $0{,}9886$ & $0{,}9556$ & $(189,\,19)$ & $1{,}0\times10^{-31}$ & ResNet-18 superior\\
+Exp.~2 ResNet-18 \code{com\_troca} vs Exp.~4 Tiny & 10 ép.\ $\times$ 30 ép. & $0{,}9706$ & $0{,}9586$ & $(137,\,90)$ & $0{,}0023$ & ResNet-18 superior*\\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}\raggedright\scriptsize *Altera dois fatores simultaneamente (arquitetura + base de pré-treino ImageNet-1k vs Tiny ImageNet), além do orçamento de épocas.
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A2 complementar: Comparação controlada no mesmo número de épocas na validação (F1 macro média nas épocas 3, 10 e 15).}\label{tab:epocas_ctrl}
+\begin{tabular}{llcccc}
+\toprule
+Exp. & Modelo & F1 val.\ Ep.\ 3 & F1 val.\ Ep.\ 10 & F1 val.\ Ep.\ 15 & Melhor época (F1)\\
+\midrule
+1 & ResNet-18 (do zero, $\mathrm{LR}=0{,}01$) & $0{,}6915$ & $0{,}9331$ & $0{,}9503$ & 27,7 ($0{,}9888$)\\
+2 & ResNet-18 (ImageNet, \code{sem\_troca}, $\mathrm{LR}=0{,}001$) & $\mathbf{0{,}9328}$ & $\mathbf{0{,}9701}$ & --- & 9,0 ($0{,}9707$)\\
+1 & InceptionV3 (do zero, $\mathrm{LR}=0{,}01$) & $0{,}2103$ & $0{,}8989$ & $0{,}9368$ & 27,0 ($0{,}9794$)\\
+2 & InceptionV3 (ImageNet, \code{sem\_troca}, $\mathrm{LR}=0{,}001$) & $\mathbf{0{,}8792}$ & $\mathbf{0{,}9798}$ & --- & 10,0 ($0{,}9798$)\\
+\midrule
+3 & FolhaNet (do zero, $\mathrm{LR}=0{,}01$) & $\mathbf{0{,}6473}$ & $\mathbf{0{,}9253}$ & $\mathbf{0{,}9494}$ & 14,0 ($0{,}9500$)\\
+4 & FolhaNet (Tiny ImageNet, $\mathrm{LR}=0{,}001$) & $0{,}4542$ & $0{,}8784$ & $0{,}9246$ & 29,0 ($0{,}9529$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{O ganho é o mesmo nas arquiteturas?}
+\textbf{Não --- e a comparação é condicional às taxas de aprendizado não calibradas.} Na comparação em épocas iguais na validação (Tabela~\ref{tab:epocas_ctrl}), o ganho da transferência varia fortemente entre as combinações testadas:
+\begin{itemize}
+\item \textbf{Transferência da ImageNet-1k (Exp.~1 $\to$ Exp.~2):} traz ganho expressivo de velocidade inicial nas duas arquiteturas consagradas, sendo ainda mais acentuado na \textbf{InceptionV3} (que parte de $0{,}2103$ do zero para $0{,}8792$ na época 3 --- salto de $+66{,}9$ p.p.\ --- e na época 10 chega a $0{,}9798$ contra $0{,}8989$ do zero, igualando estatisticamente os 30 ép.\ do Exp.~1 no teste, $p=0{,}3187$). Na \textbf{ResNet-18}, o ganho inicial também é grande ($0{,}9328$ vs $0{,}6915$ na época 3; $0{,}9701$ vs $0{,}9331$ na época 10), mas os 20 passos extras do Exp.~1 (30 épocas) ainda ampliam o teto final para $0{,}9886$ ($p=1{,}6\times10^{-8}$).
+\item \textbf{Transferência da Tiny ImageNet na FolhaNet (Exp.~3 $\to$ Exp.~4):} \textbf{LR não calibrada:} ao contrário da ImageNet-1k, com $\mathrm{LR}=0{,}001$ fixa sem busca no Exp.~4 contra $\mathrm{LR}=0{,}01$ no Exp.~3, o Exp.~4 ficou atrás nas épocas 3, 10 e 15 ($0{,}9246$ vs $0{,}9494$ na época 15) e empatou estatisticamente no teste após completar 30 épocas ($0{,}9586$ vs $0{,}9556$ na s42, $p=0{,}0754$). A hipótese de que a Tiny ImageNet ($64\times64$, 200 classes sem plantas doentes) tenha menor aderência do que a ImageNet-1k permanece \textbf{hipótese não isolada/não testada}, confundida com a taxa conservadora $\mathrm{LR}=0{,}001$ não calibrada.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Ablação pareada do módulo \code{preprocessamento.py} no Exp.~2 (RTX 4050, 50\% treino, 10 épocas): fundo original vs fundo neutro.}\label{tab:fundo}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Rede & Variante & F1 (\code{teste}) & F1 (\code{teste\_neutro}) & $\Delta$ F1 & Acc (\code{teste\_neutro}) & McNemar \code{sem}$\times$\code{com} (s42)\\
+\midrule
+ResNet-18 & \code{sem\_troca} & $0{,}9750\pm0{,}0014$ & $0{,}9257\pm0{,}0031$ & $-0{,}0493$ & $93{,}55\%$ & \code{teste}: $(46,\,29),\,p=0{,}0647$\\
+ResNet-18 & \code{com\_troca} & $0{,}9724\pm0{,}0041$ & $\mathbf{0{,}9602\pm0{,}0016}$ & $\mathbf{-0{,}0122}$ & $\mathbf{97{,}02\%}$ & \code{neutro}: $(49,\,357),\,p<10^{-51}$\\
+\midrule
+InceptionV3 & \code{sem\_troca} & $0{,}9782$ & $0{,}7251$ & $-0{,}2531$ & $64{,}10\%$ & \code{teste}: $(40,\,22),\,p=0{,}0309$\\
+InceptionV3 & \code{com\_troca} & $0{,}9754$ & $\mathbf{0{,}9662}$ & $\mathbf{-0{,}0092}$ & $\mathbf{97{,}70\%}$ & \code{neutro}: $(24,\,2760),\,p\approx0$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Efeito da troca de fundo e ressalvas metodológicas.} Na Tabela~\ref{tab:fundo} e na Figura~\ref{fig:exp2_impacto}, treinar \code{com\_troca} \textbf{reduz substancialmente a dependência do fundo} avaliada pelo diagnóstico de fundo neutro: na InceptionV3, os erros em \code{teste\_neutro} caem de 2.923 (2.104 entre culturas e 819 na mesma cultura) para 187 (50 entre culturas e 137 na mesma cultura); na ResNet-18, a queda reduz de $-4{,}93$ p.p.\ para $-1{,}22$ p.p. Ressalva-se que: (1)~a troca de fundo atua apenas sobre as imagens segmentadas (\code{ok}: \textbf{58,87\%} no combinado treino+teste e \textbf{59,07\% ou 4.810/8.143 no teste}), permanecendo 40,93\% do teste intacto; (2)~a queda de $25{,}31$ p.p.\ da InceptionV3 \code{sem\_troca} em fundo neutro pode misturar dependência real do fundo com mudança de domínio causada por bordas compostas nunca vistas durante seu treinamento; e (3)~a InceptionV3 possui apenas 1 semente, enquanto na ResNet-18 (3 sementes) o efeito é mais moderado ($-4{,}93$ p.p.).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{saida_consolidada/figuras/exp2_fundo_neutro_impacto.png}
+\caption{A2 (ablação na RTX 4050, 50\% treino, 10 épocas): impacto da troca de fundo (\code{sem\_troca} vs \code{com\_troca}) na robustez ao fundo neutro.}\label{fig:exp2_impacto}
+\end{figure}
+
+\subsection{A3: Desempenho $\times$ custo computacional na mesma máquina}
+Todas as medições de custo computacional e latência foram executadas na \textbf{mesma máquina} (RTX 4050 Laptop GPU + CPU Intel local) e no \textbf{mesmo protocolo padronizado} via \code{benchmark\_a3\_unificado.py} (GPU lote 100 FP16, GPU lote 1 FP32 e CPU lote 1 FP32 para todas as 4 arquiteturas, incluindo a VGG-16 BN), eliminando qualquer mistura entre máquinas distintas. A Tabela~\ref{tab:a3} e as Figuras~\ref{fig:a3} e \ref{fig:a3_bench} consolidam os números.
+
+Observa-se que a \textbf{FolhaNet} possui o menor número de parâmetros (\textbf{1,84~M}, $6\times$ menor que ResNet-18 e $73\times$ menor que VGG-16 BN) e \textbf{lidera em velocidade na CPU} (\textbf{20,37~s} por 1.000 imagens contra $30{,}16$~s da ResNet-18, $94{,}93$~s da InceptionV3 e $102{,}48$~s da VGG-16 BN). Em GPU em lote 100 FP16 na RTX 4050, FolhaNet ($0{,}323$~s, pico de $868$~MB na inferência) e ResNet-18 ($0{,}316$~s, $973$~MB) equivalem-se, mas na inferência em lote 1 FP32 em GPU ($5{,}36$~s vs $3{,}49$~s) e na VRAM de treino ($1{,}32$~GB na FolhaNet contra $0{,}97$--$2{,}17$~GB na ResNet-18, sendo $0{,}97$~GB na s43), as convoluções separáveis da FolhaNet apresentam maior sobrecarga de lançamento de núcleos e ativações intermediárias em GPU.
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A3: Custo de treino na RTX 4050 (50\% treino) e benchmark padronizado de inferência na mesma máquina (\code{benchmark\_a3\_unificado.py}).}\label{tab:a3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Modelo (experimento) & Parâm. (M) & Entr. & Tempo/ép.\ (s) & Mem.\ treino (GB) & GPU lote 100 FP16 & GPU lote 1 FP32 & CPU lote 1 FP32 & F1 teste\\
+\midrule
+Exp.~1 ResNet-18 (do zero, 30 ép.) & 11,20 & 224 & 161,4 & 0,97--2,17 & \textbf{0,316~s} (973~MB) & \textbf{3,49~s} & 30,16~s & \textbf{0,9872}\\
+Exp.~1 InceptionV3 (do zero, 30 ép.) & 24,45 & 299 & 438,6 & 4,54 & 1,300~s (1.612~MB) & 9,92~s & 94,93~s & 0,9779\\
+Exp.~2 ResNet-18 \code{sem\_troca} (10 ép.) & 11,20 & 224 & \textbf{61,4} & --- & \textbf{0,316~s} & \textbf{3,49~s} & 30,16~s & 0,9750\\
+Exp.~2 InceptionV3 \code{sem\_troca} (10 ép.) & 24,45 & 299 & 136,2 & --- & 1,300~s & 9,92~s & 94,93~s & 0,9782\\
+Exp.~3 FolhaNet (do zero, 15 ép.) & \textbf{1,84} & 224 & 150,7 & 1,32 & 0,323~s (\textbf{868~MB}) & 5,36~s & \textbf{20,37~s} & 0,9556\\
+Exp.~4 FolhaNet (Tiny, 30 ép.) & \textbf{1,84} & 224 & 221,0 & 1,32 & 0,323~s (\textbf{868~MB}) & 5,36~s & \textbf{20,37~s} & 0,9558\\
+\midrule
+VGG-16 BN (\code{weights=None}*, só inferência) & 134,42 & 224 & --- & --- & 2,434~s (3.748~MB) & 7,00~s & 102,48~s & ---\\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}\raggedright\scriptsize *Na VGG-16 BN não houve treino por restrição de 6~GB VRAM/tempo; instanciaram-se pesos padrão para medir exatamente o custo computacional de inferência na mesma máquina.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{saida_consolidada/figuras/A3_f1_vs_tempo_rtx4050.png}\\[6pt]
+\includegraphics[width=0.88\textwidth]{saida_consolidada/figuras/A3_benchmark_local_4redes.png}
+\caption{A3 (mesma máquina RTX 4050 + CPU local): F1 macro no teste vs latência GPU lote 100 FP16 (acima) e comparação padronizada das 4 arquiteturas em GPU FP16 e CPU FP32 (abaixo).}\label{fig:a3}\label{fig:a3_bench}
+\end{figure}
+
+\subsection{A4: Métricas por classe e argumento das 37 classes negativas}
+Seguindo exatamente o critério do protocolo, a avaliação A4 utiliza o \textbf{melhor modelo de cada experimento pela F1 macro de validação}: Exp.~1 (\code{exp1\_resnet18\_s43}, F1 val $0{,}9894$), Exp.~2 (\code{exp2\_sem\_troca\_inception\_v3\_s42}, F1 val $0{,}9798$), Exp.~3 (\code{exp3\_folhanet\_s42}, F1 val $0{,}9500$) e Exp.~4 (\code{exp4\_folhanet\_s44}, F1 val $0{,}9545$). A Tabela~\ref{tab:a4} resume as 2 classes mais difíceis de cada um desses 4 modelos, o \textbf{Apêndice~A (Tabela~\ref{tab:apendice_38})} lista todas as \textbf{38 classes} (F1 e AUC completas), e as Figuras~\ref{fig:roc12} e \ref{fig:roc34} mostram as curvas ROC.
+
+\textbf{Por que $\mathrm{AUC}>0{,}998$ convive com F1 de $0{,}70$--$0{,}91$?} Cada classe positiva enfrenta 37 classes negativas: em 8.143 imagens de teste, uma classe rara como \emph{Batata: sadia} ($23$ positivos e $8.120$ negativos) no Exp.~4 (\code{folhanet\_s44}) tem 1 falso positivo ($\mathrm{TFP}=1/8.120\approx 0{,}01\%$, mantendo $\mathrm{AUC}=0{,}99945$), enquanto $10$ falsos negativos derrubam a sensibilidade para $13/23=0{,}5652$ e a F1 para $0{,}7027$. Já \emph{Milho: Cercospora leaf spot Gray} ($77$ positivos) sofre confusão bidirecional com \emph{Northern Leaf Blight}. Por isso a tabela por classe e o eixo log de TFP na ROC são indispensáveis.
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A4: Classes mais difíceis no teste para o melhor modelo pela F1 de validação em cada experimento (38 classes completas no Apêndice~A).}\label{tab:a4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Experimento (melhor na validação) & Classe mais difícil & Suporte & Precisão & Sensibilidade & F1 & AUC\\
+\midrule
+Exp.~1 (\code{exp1\_resnet18\_s43}) & Milho: Cercospora leaf spot Gray & 77 & $0{,}9324$ & $0{,}8961$ & $0{,}9139$ & $0{,}99962$\\
+Exp.~1 (\code{exp1\_resnet18\_s43}) & Milho: Northern Leaf Blight & 147 & $0{,}9527$ & $0{,}9592$ & $0{,}9559$ & $0{,}99981$\\
+Exp.~2 (\code{exp2\_sem\_troca\_inception\_v3\_s42}) & Milho: Cercospora leaf spot Gray & 77 & $0{,}7821$ & $0{,}7922$ & $0{,}7871$ & $0{,}99884$\\
+Exp.~2 (\code{exp2\_sem\_troca\_inception\_v3\_s42}) & Milho: Northern Leaf Blight & 147 & $0{,}8904$ & $0{,}8844$ & $0{,}8874$ & $0{,}99937$\\
+Exp.~3 (\code{exp3\_folhanet\_s42}) & Batata: sadia & 23 & $1{,}0000$ & $0{,}6522$ & $0{,}7895$ & $0{,}99936$\\
+Exp.~3 (\code{exp3\_folhanet\_s42}) & Milho: Cercospora leaf spot Gray & 77 & $0{,}9130$ & $0{,}8182$ & $0{,}8630$ & $0{,}99923$\\
+Exp.~4 (\code{exp4\_folhanet\_s44}) & Batata: sadia & 23 & $0{,}9286$ & $0{,}5652$ & $0{,}7027$ & $0{,}99945$\\
+Exp.~4 (\code{exp4\_folhanet\_s44}) & Milho: Cercospora leaf spot Gray & 77 & $0{,}7949$ & $0{,}8052$ & $0{,}8000$ & $0{,}99868$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{saida_consolidada/figuras/roc_exp1_melhor.png}\\[4pt]
+\includegraphics[width=0.98\textwidth]{saida_consolidada/figuras/roc_exp2_melhor.png}
+\caption{A4: Curvas ROC (linear, TFP em escala log e 5 piores classes) dos melhores modelos dos Exps.~1 (\code{exp1\_resnet18\_s43}, topo) e 2 (\code{exp2\_sem\_troca\_inception\_v3\_s42}, base).}\label{fig:roc12}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{saida_consolidada/figuras/roc_exp3_melhor.png}\\[4pt]
+\includegraphics[width=0.98\textwidth]{saida_consolidada/figuras/roc_exp4_melhor.png}
+\caption{A4: Curvas ROC (linear, TFP em escala log e 5 piores classes) dos melhores modelos dos Exps.~3 (\code{exp3\_folhanet\_s42}, topo) e 4 (\code{exp4\_folhanet\_s44}, base).}\label{fig:roc34}
+\end{figure}
+
+\subsection{A5 e A6: Matrizes de confusão, top 10 pares confundidos e espécie vs sintoma}
+A Figura~\ref{fig:cm} mostra a matriz de confusão normalizada do modelo final global (\code{exp1\_resnet18\_s43}), e a Figura~\ref{fig:erros_a6} exibe a decomposição dos erros e o comparativo espécie vs sintoma nos 4 experimentos.
+\begin{itemize}
+\item \textbf{A5 nos 4 melhores modelos (8.143 imagens de teste):} o modelo final global, \textbf{Exp.~1 (\code{exp1\_resnet18\_s43})}, somou \textbf{83 erros} no total: \textbf{46 erros dentro da mesma cultura} (41 entre doenças --- destacando-se \emph{Milho: Cercospora} $\to$ \emph{Milho: Northern Leaf Blight} e \emph{Tomate: Target Spot} $\to$ \emph{Tomate: Spider mites}, com 7 erros cada --- e 5 doença $\times$ sadia) e \textbf{37 erros entre culturas distintas} (liderados por \emph{Batata: Late blight} $\to$ \emph{Tomate: Late blight}, com 6 erros entre solanáceas afetadas pelo mesmo oomiceto \emph{Phytophthora infestans}, e \emph{Soja: sadia} $\to$ \emph{Pimentão: sadia}, com 5 erros). A Tabela~\ref{tab:a5_top10} lista integralmente os \textbf{10 pares mais confundidos} desse modelo. Nos demais experimentos, o melhor modelo do Exp.~2 (\code{inception\_v3\_s42}) somou \textbf{113 erros} (19 entre culturas, 94 na mesma cultura); o Exp.~3 (\code{folhanet\_s42}) somou \textbf{243 erros} (131 entre culturas, 112 na mesma cultura); e o Exp.~4 (\code{folhanet\_s44}) somou \textbf{227 erros} (96 entre culturas, 131 na mesma cultura).
+\item \textbf{A6 (Espécie ou sintoma?):} nas 5 culturas de classe única (\emph{espécie basta}), a F1 média supera sistematicamente a das 33 classes com múltiplas condições nos quatro experimentos: Exp.~1 ($0{,}9948$ vs $0{,}9850$), Exp.~2 ($0{,}9989$ vs $0{,}9750$), Exp.~3 ($0{,}9818$ vs $0{,}9516$) e Exp.~4 ($0{,}9846$ vs $0{,}9484$). Sobre o \textbf{fundo original de laboratório} nas 5.996 imagens de múltiplas condições, a acurácia de espécie atinge \textbf{99,57\%} no Exp.~1 (46/72 erros de sintoma), \textbf{99,72\%} no Exp.~2 (94/111 erros de sintoma), \textbf{98,15\%} no Exp.~3 (112/223 erros de sintoma) e \textbf{98,58\%} no Exp.~4 (131/216 erros de sintoma). Ressalva-se que essa alta acurácia de espécie \textbf{vale apenas para o fundo original de laboratório}: quando o fundo foi neutralizado (\code{teste\_neutro}) na InceptionV3 \code{sem\_troca} do Exp.~2, \textbf{2.104 dos 2.923 erros foram entre culturas diferentes}.
+\end{itemize}
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{A5: Dez pares mais confundidos no conjunto de teste pelo modelo final global (ResNet-18 Exp.~1 \code{s43}, 83 erros totais em 8.143 imagens).}\label{tab:a5_top10}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccl}
+\toprule
+Classe real & Classe predita & Erros & \% da classe real & Tipo de erro\\
+\midrule
+Milho: Cercospora leaf spot Gray leaf spot & Milho: Northern Leaf Blight & 7 & 9,09\% & mesma cultura: doença $\times$ doença\\
+Tomate: Target Spot & Tomate: Spider mites & 7 & 3,33\% & mesma cultura: doença $\times$ doença\\
+Batata: Late blight & Tomate: Late blight & 6 & 4,00\% & entre culturas\\
+Tomate: Late blight & Tomate: Early blight & 5 & 1,75\% & mesma cultura: doença $\times$ doença\\
+Soja: sadia & Pimentão: sadia & 5 & 0,65\% & entre culturas\\
+Milho: Northern Leaf Blight & Milho: Cercospora leaf spot Gray leaf spot & 4 & 2,72\% & mesma cultura: doença $\times$ doença\\
+Tomate: Bacterial spot & Tomate: Target Spot & 4 & 1,25\% & mesma cultura: doença $\times$ doença\\
+Tomate: Yellow Leaf Curl Virus & Tomate: Bacterial spot & 3 & 0,37\% & mesma cultura: doença $\times$ doença\\
+Tomate: Late blight & Batata: Late blight & 2 & 0,70\% & entre culturas\\
+Tomate: Early blight & Tomate: Late blight & 2 & 1,33\% & mesma cultura: doença $\times$ doença\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{saida_consolidada/figuras/matriz_confusao_modelo_final.png}
+\caption{A5: Matriz de confusão normalizada por linha do modelo final global (ResNet-18 Exp.~1 \code{s43}, ordenada por blocos de cultura).}\label{fig:cm}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{saida_consolidada/figuras/tipos_de_erro_final.png}\\[6pt]
+\includegraphics[width=0.88\textwidth]{saida_consolidada/figuras/especie_vs_sintoma_4exps.png}
+\caption{A5 e A6: decomposição dos 83 erros do modelo final (acima) e desempenho médio em culturas de classe única vs múltiplas condições nos 4 experimentos (abaixo).}\label{fig:erros_a6}
+\end{figure}
+
+%====================================================================
+\section{Discussão crítica e limitações}
+\paragraph{Onde os erros aparecem e quais métricas os capturam.} Na matriz de confusão ordenada por blocos de cultura (Figura~\ref{fig:cm}), os erros de \textbf{sintoma na mesma cultura} aparecem dentro dos blocos diagonais (levam ao defensivo errado na cultura certa), enquanto erros \textbf{entre culturas} aparecem fora dos blocos (diagnóstico sem validade agronômica). Falsos negativos (deixar passar doenças agressivas como requeima ou \emph{greening}, que têm alto custo de perda de lavoura) são capturados pela \textbf{sensibilidade por classe}; falsos positivos (aplicação desnecessária de defensivos em folha sadia) são capturados pela \textbf{precisão}; e a \textbf{F1 macro} resume o compromisso entre ambos com peso igual por classe.
+
+\paragraph{Modelo recomendado e uso em campo.} Para máxima acurácia com o orçamento executado (50\% do treino), o modelo de melhor desempenho foi a \textbf{ResNet-18 do zero (Exp.~1, $\mathrm{F1}=0{,}9872$)} com latência em CPU de $30{,}16$~s / 1.000 imagens e apenas $0{,}316$~s em GPU lote 100 FP16. Para restrição severa de memória e CPU móvel, a \textbf{FolhaNet (1,84~M parâmetros, $6\times$ menor)} entrega a menor latência em CPU (\textbf{20,37~s / 1.000 imagens}), porém, neste orçamento (50\% dos dados e taxas não calibradas), obteve F1 cerca de 3,1 p.p.\ inferior ($\approx0{,}956$). Ressalta-se que resultados de laboratório não autorizam implantação direta no campo: Mohanty et al.\ (2016) mostraram queda para $\approx 31\%$ em condições reais e Noyan (2022) obteve $\approx 49\%$ apenas com pixels do fundo. Mesmo com a redução de dependência obtida pelo módulo \code{com\_troca}, fundos artificiais não substituem iluminação natural, oclusões e culturas regionais ausentes na base (caju, feijão-caupi, mandioca, banana e melão), exigindo coleta em campo e mecanismo de rejeição para classes desconhecidas.
+
+\paragraph{Limitações declaradas.}
+(1)~A partição por imagem não separa fotos múltiplas da mesma folha entre treino e teste; em verificação por \code{dHash} (distância de Hamming $\le 3$, conforme rotina em \code{Experimento2.py}), identificaram-se \textbf{82 grupos} com múltiplas imagens (166 imagens no total), dos quais \textbf{39 grupos (80 imagens)} cruzam partições e \textbf{20 grupos cruzam treino e teste (\textbf{21 imagens no teste}, ou 0,26\%)}, podendo fotos da mesma folha sob ângulos diferentes elevar esse vazamento além do capturado por hash perceptual;
+(2)~Resolução diferente da InceptionV3 ($299\times299$) é fator de confusão;
+(3)~Por limite de 6~GB de VRAM e tempo na RTX 4050, todos os experimentos utilizaram \code{FRACAO\_TREINO = 0.5} (19.000 imagens), a \textbf{VGG-16 BN} não foi treinada (apenas medida em inferência em A3), a InceptionV3 usou 1 única semente, o Exp.~2 rodou por 10 épocas e o Exp.~3 rodou com 1 semente (42) por 15 épocas sem busca de variações da FolhaNet;
+(4)~\textbf{Não houve busca de taxa de aprendizado} ($\mathrm{LR}=0{,}01$ fixa no treino do zero e $\mathrm{LR}=0{,}001$ fixa no ajuste fino; \code{BUSCAR\_LR = False}), tornando condicionais as comparações de transferência, além do desvio de avaliação de teste pós-treino nos Exps.~2 e 4 (sem revisão de decisões);
+(5)~A segmentação clássica usa heurísticas não calibradas contra anotação manual e preserva 41,13\% do conjunto combinado e \textbf{40,93\% do conjunto de teste (3.333/8.143)} em \code{sem\_segmentacao}, onde a troca/fundo neutro não atua;
+(6)~\code{cudnn.benchmark} e precisão mista introduzem pequena não determinância.
+
+%====================================================================
+\begin{thebibliography}{99}\small\makeatletter\def\@biblabel#1{[#1]}\makeatother
+\bibitem{b1} GOODFELLOW, I.; BENGIO, Y.; COURVILLE, A. \emph{Deep Learning}. MIT Press, 2016.
+\bibitem{b2} SIMONYAN, K.; ZISSERMAN, A. Very deep convolutional networks for large-scale image recognition. In: ICLR, 2015.
+\bibitem{b3} HE, K.; ZHANG, X.; REN, S.; SUN, J. Deep residual learning for image recognition. In: CVPR, p.~770--778, 2016.
+\bibitem{b4} SZEGEDY, C.; VANHOUCKE, V.; IOFFE, S.; SHLENS, J.; WOJNA, Z. Rethinking the Inception architecture for computer vision. In: CVPR, p.~2818--2826, 2016.
+\bibitem{b5} YOSINSKI, J.; CLUNE, J.; BENGIO, Y.; LIPSON, H. How transferable are features in deep neural networks? In: NIPS, v.~27, 2014.
+\bibitem{b6} HUGHES, D. P.; SALATHÉ, M. An open access repository of images on plant health to enable the development of mobile disease diagnostics. arXiv:1511.08060, 2015.
+\bibitem{b7} MOHANTY, S. P.; HUGHES, D. P.; SALATHÉ, M. Using deep learning for image-based plant disease detection. \emph{Frontiers in Plant Science}, v.~7, art.~1419, 2016.
+\bibitem{b8} NOYAN, M. A. Uncovering bias in the PlantVillage dataset. arXiv:2206.04374, 2022.
+\bibitem{b9} FAWCETT, T. An introduction to ROC analysis. \emph{Pattern Recognition Letters}, v.~27, n.~8, p.~861--874, 2006.
+\bibitem{b10} LUO, W.; LI, Y.; URTASUN, R.; ZEMEL, R. Understanding the effective receptive field in deep convolutional neural networks. In: NIPS, v.~29, 2016.
+\bibitem{b11} LOSHCHILOV, I.; HUTTER, F. SGDR: stochastic gradient descent with warm restarts. In: ICLR, 2017.
+\bibitem{b12} HE, K.; ZHANG, X.; REN, S.; SUN, J. Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. In: ICCV, 2015.
+\bibitem{b13} IOFFE, S.; SZEGEDY, C. Batch normalization: accelerating deep network training by reducing internal covariate shift. In: ICML, 2015.
+\bibitem{b14} LE, Y.; YANG, X. Tiny ImageNet Visual Recognition Challenge. CS231n, Stanford University, 2015.
+\end{thebibliography}
+
+%====================================================================
+\clearpage
+\appendix
+\section{Métricas por classe (38 classes) dos melhores modelos de cada experimento}
+A Tabela~\ref{tab:apendice_38} reúne o suporte, a F1 por classe e a AUC um-contra-todos no conjunto de teste ($8.143$ imagens) para o melhor modelo pela F1 de validação em cada experimento executado na RTX 4050: Exp.~1 (\code{exp1\_resnet18\_s43}), Exp.~2 (\code{exp2\_sem\_troca\_inception\_v3\_s42}), Exp.~3 (\code{exp3\_folhanet\_s42}) e Exp.~4 (\code{exp4\_folhanet\_s44}).
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{F1 e AUC por classe no teste (38 classes) para o melhor modelo de cada experimento.}\label{tab:apendice_38}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrcccccccc}
+\toprule
+ & & \multicolumn{2}{c}{Exp.~1 (\code{resnet18\_s43})} & \multicolumn{2}{c}{Exp.~2 (\code{inception\_s42})} & \multicolumn{2}{c}{Exp.~3 (\code{folhanet\_s42})} & \multicolumn{2}{c}{Exp.~4 (\code{folhanet\_s44})}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Classe & Sup. & F1 & AUC & F1 & AUC & F1 & AUC & F1 & AUC\\
+\midrule
+Maçã: Apple scab & 94 & 0,9785 & 0,99999 & 0,9733 & 0,99999 & 0,9162 & 0,99957 & 0,9348 & 0,99985\\
+Maçã: Black rot & 93 & 0,9947 & 1,00000 & 0,9841 & 0,99998 & 0,9681 & 0,99997 & 0,9457 & 0,99989\\
+Maçã: Cedar apple rust & 41 & 0,9756 & 1,00000 & 0,9756 & 0,99999 & 0,9398 & 0,99998 & 0,9367 & 0,99999\\
+Maçã: sadia & 245 & 0,9918 & 0,99999 & 0,9918 & 1,00000 & 0,9714 & 0,99993 & 0,9794 & 0,99996\\
+Mirtilo: sadia & 226 & 0,9912 & 0,99876 & 0,9956 & 0,99999 & 0,9761 & 0,99909 & 0,9912 & 0,99852\\
+Cereja: Powdery mildew & 158 & 0,9968 & 1,00000 & 0,9873 & 0,99998 & 0,9718 & 0,99995 & 0,9841 & 0,99998\\
+Cereja: sadia & 128 & 0,9921 & 1,00000 & 1,0000 & 1,00000 & 0,9802 & 0,99999 & 0,9845 & 0,99999\\
+Milho: Cercospora leaf spot Gray & 77 & 0,9139 & 0,99962 & 0,7871 & 0,99884 & 0,8630 & 0,99923 & 0,8000 & 0,99868\\
+Milho: Common rust & 179 & 1,0000 & 1,00000 & 1,0000 & 1,00000 & 1,0000 & 1,00000 & 0,9917 & 1,00000\\
+Milho: Northern Leaf Blight & 147 & 0,9559 & 0,99981 & 0,8874 & 0,99937 & 0,9365 & 0,99958 & 0,8836 & 0,99922\\
+Milho: sadia & 175 & 0,9972 & 1,00000 & 0,9972 & 1,00000 & 1,0000 & 1,00000 & 0,9971 & 1,00000\\
+Uva: Black rot & 177 & 0,9972 & 1,00000 & 1,0000 & 1,00000 & 0,9716 & 0,99973 & 0,9802 & 0,99995\\
+Uva: Esca (Black Measles) & 207 & 0,9976 & 1,00000 & 1,0000 & 1,00000 & 0,9806 & 0,99993 & 0,9855 & 0,99998\\
+Uva: Leaf blight (Isariopsis) & 162 & 1,0000 & 1,00000 & 1,0000 & 1,00000 & 0,9843 & 0,99998 & 0,9969 & 1,00000\\
+Uva: sadia & 64 & 1,0000 & 1,00000 & 0,9922 & 1,00000 & 0,9333 & 0,99997 & 0,9618 & 0,99999\\
+Laranja: Huanglongbing (greening) & 826 & 0,9994 & 1,00000 & 1,0000 & 1,00000 & 0,9958 & 0,99998 & 0,9982 & 1,00000\\
+Pêssego: Bacterial spot & 344 & 0,9942 & 1,00000 & 0,9985 & 1,00000 & 0,9783 & 0,99993 & 0,9899 & 0,99999\\
+Pêssego: sadia & 54 & 0,9720 & 0,99997 & 1,0000 & 1,00000 & 0,9444 & 0,99950 & 0,9630 & 0,99999\\
+Pimentão: Bacterial spot & 150 & 0,9967 & 0,99993 & 0,9900 & 1,00000 & 0,9703 & 0,99982 & 0,9701 & 0,99986\\
+Pimentão: sadia & 222 & 0,9800 & 0,99694 & 0,9933 & 0,99999 & 0,9775 & 0,99931 & 0,9776 & 0,99933\\
+Batata: Early blight & 150 & 0,9967 & 1,00000 & 0,9967 & 1,00000 & 0,9900 & 1,00000 & 0,9796 & 0,99996\\
+Batata: Late blight & 150 & 0,9730 & 0,99996 & 0,9766 & 0,99986 & 0,9117 & 0,99958 & 0,9306 & 0,99823\\
+Batata: sadia & 23 & 0,9778 & 1,00000 & 0,9091 & 0,99991 & 0,7895 & 0,99936 & 0,7027 & 0,99945\\
+Framboesa: sadia & 55 & 0,9910 & 1,00000 & 1,0000 & 1,00000 & 0,9630 & 0,99999 & 0,9434 & 0,99998\\
+Soja: sadia & 764 & 0,9941 & 0,99999 & 0,9987 & 1,00000 & 0,9779 & 0,99971 & 0,9902 & 0,99983\\
+Abóbora: Powdery mildew & 276 & 0,9982 & 1,00000 & 1,0000 & 1,00000 & 0,9964 & 1,00000 & 1,0000 & 1,00000\\
+Morango: Leaf scorch & 167 & 0,9940 & 0,99999 & 0,9970 & 1,00000 & 0,9881 & 0,99999 & 1,0000 & 1,00000\\
+Morango: sadia & 68 & 0,9851 & 0,99999 & 1,0000 & 1,00000 & 0,9538 & 0,99985 & 0,9313 & 0,99997\\
+Tomate: Bacterial spot & 319 & 0,9812 & 0,99994 & 0,9843 & 0,99988 & 0,9722 & 0,99962 & 0,9814 & 0,99983\\
+Tomate: Early blight & 150 & 0,9632 & 0,99851 & 0,9091 & 0,99927 & 0,8920 & 0,99791 & 0,8581 & 0,99670\\
+Tomate: Late blight & 285 & 0,9720 & 0,99983 & 0,9576 & 0,99956 & 0,9326 & 0,99923 & 0,9135 & 0,99838\\
+Tomate: Leaf Mold & 143 & 0,9931 & 1,00000 & 0,9825 & 0,99998 & 0,9684 & 0,99987 & 0,9441 & 0,99980\\
+Tomate: Septoria leaf spot & 265 & 0,9887 & 0,99996 & 0,9700 & 0,99993 & 0,9573 & 0,99986 & 0,9540 & 0,99964\\
+Tomate: Spider mites & 251 & 0,9805 & 0,99999 & 0,9802 & 0,99996 & 0,9367 & 0,99940 & 0,9592 & 0,99981\\
+Tomate: Target Spot & 210 & 0,9688 & 0,99990 & 0,9614 & 0,99979 & 0,9135 & 0,99920 & 0,9314 & 0,99890\\
+Tomate: Yellow Leaf Curl Virus & 804 & 0,9963 & 0,99999 & 0,9956 & 1,00000 & 0,9882 & 0,99997 & 0,9907 & 0,99997\\
+Tomate: Tomato mosaic virus & 56 & 1,0000 & 1,00000 & 1,0000 & 1,00000 & 0,9231 & 0,99993 & 0,9655 & 0,99998\\
+Tomate: sadia & 238 & 1,0000 & 1,00000 & 0,9979 & 1,00000 & 0,9979 & 1,00000 & 0,9916 & 1,00000\\
+\midrule
+\textbf{Média macro / Total} & \textbf{8.143} & \textbf{0,9863} & \textbf{0,99982} & \textbf{0,9782} & \textbf{0,99990} & \textbf{0,9556} & \textbf{0,99971} & \textbf{0,9531} & \textbf{0,99962}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

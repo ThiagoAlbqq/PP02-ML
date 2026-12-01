@@ -1,0 +1,10 @@
+{
+  "base_origem": "Tiny ImageNet (CS231n Stanford)",
+  "resolucao": "64x64",
+  "n_classes": 200,
+  "epocas_treinadas": 25,
+  "melhor_epoca": 25,
+  "melhor_acc_val": 0.4098,
+  "tempo_total_min": 80.95899032751718,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}

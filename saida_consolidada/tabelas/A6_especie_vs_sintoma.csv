@@ -1,0 +1,9 @@
+experimento,run_id,grupo,n_classes,F1_media,AUC_media
+Exp. 1,exp1_resnet18_s43,classe única (espécie basta),5,0.9947671249936262,0.9997495344555235
+Exp. 1,exp1_resnet18_s43,várias condições (sintoma),33,0.9849807495645635,0.9998283368208887
+Exp. 2,exp2_sem_troca_inception_v3_s42,classe única (espécie basta),5,0.9988532641430755,0.999998126504374
+Exp. 2,exp2_sem_troca_inception_v3_s42,várias condições (sintoma),33,0.9750254992422851,0.999887125306207
+Exp. 3,exp3_folhanet_s42,classe única (espécie basta),5,0.9818274492916166,0.9997530504753677
+Exp. 3,exp3_folhanet_s42,várias condições (sintoma),33,0.9515825226560348,0.9997010952635005
+Exp. 4,exp4_folhanet_s44,classe única (espécie basta),5,0.9845945031105121,0.9996638244698179
+Exp. 4,exp4_folhanet_s44,várias condições (sintoma),33,0.9483661790967194,0.9996138456245158

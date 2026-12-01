@@ -1,0 +1,2 @@
+Rede,Parâmetros (M),Entrada,Tempo Médio Época (s),Memória GPU Treino (GB),Predição 1.000 imgs GPU (s),Predição 1.000 imgs CPU celular (s),F1 Macro
+FolhaNet (Exp. 4),1.839846,224x224,220.98585845629373,1.3159942626953125,0.8469458000035957,27.960027999943122,0.955788159367463
